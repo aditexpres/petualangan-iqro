@@ -1,0 +1,17 @@
+﻿{
+  "short_name": "Game Iqro",
+  "name": "Petualangan Iqro Anak - Belajar Membaca Al-Qur'an",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192 512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#0ea5e9",
+  "theme_color": "#0284c7",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "id"
+}

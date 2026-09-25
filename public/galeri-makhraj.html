@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Galeri Visual Makhraj Huruf Hijaiyah</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-light: #ccfbf1;
+      --accent: #d97706;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 3rem;
+    }
+    header {
+      background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
+      color: white;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      box-shadow: 0 4px 20px -2px rgba(15, 118, 110, 0.25);
+    }
+    header h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.025em;
+    }
+    header .sub {
+      font-size: 1.05rem;
+      color: #99f6e4;
+      font-weight: 500;
+      margin-bottom: 0.75rem;
+    }
+    header .arabic-title {
+      font-size: 1.8rem;
+      font-family: "Amiri", "Traditional Arabic", serif;
+      color: #fef08a;
+      direction: rtl;
+    }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+      background: white;
+      padding: 1rem 1.25rem;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .search-box {
+      flex: 1;
+      min-width: 260px;
+      position: relative;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 0.75rem 1rem 0.75rem 2.5rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .search-box input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+    }
+    .search-icon {
+      position: absolute;
+      left: 0.85rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      font-size: 1.1rem;
+    }
+    .category-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .tab-btn {
+      background: #f1f5f9;
+      color: var(--text-muted);
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 0.6rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+    }
+    .badge-count {
+      display: inline-block;
+      margin-left: 0.35rem;
+      font-size: 0.75rem;
+      opacity: 0.85;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.5rem;
+    }
+    .card {
+      background: var(--card-bg);
+      border-radius: 1.25rem;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      flex-direction: column;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px -4px rgba(15, 118, 110, 0.12);
+      border-color: #99f6e4;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      background: #fafaf9;
+    }
+    .letter-info {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .arabic-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 0.75rem;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.7rem;
+      font-family: "Amiri", "Traditional Arabic", serif;
+      font-weight: bold;
+    }
+    .name-latin {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .group-tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      background: #f1f5f9;
+      color: var(--text-muted);
+    }
+    .group-tag.tenggorokan { background: #fee2e2; color: #991b1b; }
+    .group-tag.lidah { background: #dbeafe; color: #1e40af; }
+    .group-tag.bibir { background: #fef3c7; color: #92400e; }
+    .group-tag.rongga { background: #f3e8ff; color: #6b21a8; }
+    .card-image-wrap {
+      background: #ffffff;
+      position: relative;
+      cursor: zoom-in;
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-image-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #fafafa;
+      transition: transform 0.3s;
+    }
+    .card-image-wrap:hover img {
+      transform: scale(1.04);
+    }
+    .zoom-hint {
+      position: absolute;
+      right: 0.75rem;
+      bottom: 0.75rem;
+      background: rgba(15, 23, 42, 0.75);
+      color: white;
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.4rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+    .card-body {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 0.75rem;
+    }
+    .place-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .place-desc {
+      font-size: 0.925rem;
+      color: #334155;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .traits-wrap {
+      margin-top: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      padding-top: 0.5rem;
+    }
+    .trait-chip {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 0.4rem;
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 600;
+    }
+    .trait-chip.qalqalah { background: #fed7aa; color: #9a3412; }
+    .trait-chip.ghunnah { background: #bbf7d0; color: #166534; }
+    .trait-chip.shafir { background: #e9d5ff; color: #6b21a8; }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      padding: 1rem;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: white;
+      border-radius: 1.25rem;
+      max-width: 900px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.35);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-close {
+      background: #f1f5f9;
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #475569;
+    }
+    .modal-img-wrap {
+      background: #f8fafc;
+      padding: 1.5rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-img-wrap img {
+      max-width: 100%;
+      max-height: 55vh;
+      object-fit: contain;
+      border-radius: 0.75rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .modal-body {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="arabic-title">مَخَارِجُ الحُرُوفِ العَرَبِيَّة</div>
+  <h1>Galeri Visual Makhraj Huruf Hijaiyah</h1>
+  <div class="sub">Panduan Gambar Posisi Titik Artikulasi Anatomi Huruf Al-Qur'an (Rujukan Dr. Syaikh Ayman Rusydi Suwaid)</div>
+</header>
+
+<div class="container">
+  <div class="controls">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" placeholder="Cari nama huruf (contoh: Ba, Jim, Qaf, ع)...">
+    </div>
+    <div class="category-tabs" id="category-tabs">
+      <button class="tab-btn active" data-group="all">Semua <span class="badge-count" id="count-all">31</span></button>
+      <button class="tab-btn" data-group="Lidah">👅 Al-Lisan (Lidah) <span class="badge-count" id="count-lidah">18</span></button>
+      <button class="tab-btn" data-group="Tenggorokan">🗣️ Al-Halq (Tenggorokan) <span class="badge-count" id="count-tenggorokan">6</span></button>
+      <button class="tab-btn" data-group="Bibir">👄 Asy-Syafatain (Bibir) <span class="badge-count" id="count-bibir">4</span></button>
+      <button class="tab-btn" data-group="Rongga mulut">🕳️ Al-Jauf (Huruf Mad) <span class="badge-count" id="count-rongga">3</span></button>
+    </div>
+  </div>
+
+  <div class="grid" id="letters-grid"></div>
+</div>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-content">
+    <div class="modal-head">
+      <div style="display:flex;align-items:center;gap:0.75rem;">
+        <span class="arabic-badge" id="m-char">ب</span>
+        <div>
+          <h2 id="m-name" style="font-size:1.3rem;">Huruf Ba</h2>
+          <span class="group-tag" id="m-group">Bibir</span>
+        </div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-img-wrap">
+      <img id="m-img" src="" alt="Ilustrasi makhraj">
+    </div>
+    <div class="modal-body">
+      <div>
+        <div class="place-title">Tempat Keluar (Makhraj):</div>
+        <p class="place-desc" id="m-place" style="font-size:1.05rem;"></p>
+      </div>
+      <div>
+        <div class="place-title">Sifat-Sifat Huruf:</div>
+        <div class="traits-wrap" id="m-traits"></div>
+      </div>
+      <div id="m-note" style="font-size:0.9rem;background:#f8fafc;padding:0.75rem 1rem;border-radius:0.5rem;border-left:4px solid var(--primary);color:#475569;"></div>
+    </div>
+  </div>
+</div>
+
+<script src="./data.js"></script>
+<script>
+  let activeGroup = 'all';
+  let searchQuery = '';
+
+  function renderCards() {
+    const grid = document.getElementById('letters-grid');
+    grid.innerHTML = '';
+
+    const filtered = LETTERS.filter(item => {
+      const matchGroup = (activeGroup === 'all') || (item.group === activeGroup);
+      const q = searchQuery.trim().toLowerCase();
+      const matchSearch = !q || item.name.toLowerCase().includes(q) || item.char.includes(q) || item.place.toLowerCase().includes(q);
+      return matchGroup && matchSearch;
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 4rem; color: #94a3b8; font-size: 1.1rem;">Tidak ada huruf yang cocok dengan pencarian.</div>`;
+      return;
+    }
+
+    filtered.forEach(item => {
+      const safeName = item.name.toLowerCase().replace(/ /g, '_').replace(/[\(\)’']/g, '');
+      const imgPath = `makhraj_cards/${String(item.id).padStart(2, '0')}_${safeName}.jpg`;
+      
+      const groupClass = item.group === 'Tenggorokan' ? 'tenggorokan' :
+                         item.group === 'Lidah' ? 'lidah' :
+                         item.group === 'Bibir' ? 'bibir' : 'rongga';
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="card-header">
+          <div class="letter-info">
+            <div class="arabic-badge">${item.char}</div>
+            <div>
+              <div class="name-latin">${item.name}</div>
+            </div>
+          </div>
+          <span class="group-tag ${groupClass}">${item.group}</span>
+        </div>
+        <div class="card-image-wrap" onclick="openModal(${item.id})">
+          <img src="${imgPath}" alt="Makhraj ${item.name}" loading="lazy">
+          <span class="zoom-hint">🔍 Perbesar</span>
+        </div>
+        <div class="card-body">
+          <div class="place-title">Makhraj</div>
+          <div class="place-desc">${item.place}</div>
+          <div class="traits-wrap">
+            ${(item.traits || []).map(t => {
+              let cls = '';
+              if (t.includes('Qalqalah')) cls = 'qalqalah';
+              if (t.includes('Ghunnah')) cls = 'ghunnah';
+              if (t.includes('Shafir')) cls = 'shafir';
+              return `<span class="trait-chip ${cls}">${t}</span>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function openModal(id) {
+    const item = LETTERS.find(l => l.id === id);
+    if (!item) return;
+
+    const safeName = item.name.toLowerCase().replace(/ /g, '_').replace(/[\(\)’']/g, '');
+    const imgPath = `makhraj_cards/${String(item.id).padStart(2, '0')}_${safeName}.jpg`;
+
+    document.getElementById('m-char').textContent = item.char;
+    document.getElementById('m-name').textContent = item.name;
+    document.getElementById('m-group').textContent = item.group;
+    document.getElementById('m-img').src = imgPath;
+    document.getElementById('m-place').textContent = item.place;
+    document.getElementById('m-note').textContent = item.note || 'Latih posisi makhraj dengan benar.';
+
+    const traitsContainer = document.getElementById('m-traits');
+    traitsContainer.innerHTML = (item.traits || []).map(t => `<span class="trait-chip" style="font-size:0.85rem;padding:0.35rem 0.65rem;">${t}</span>`).join('');
+
+    document.getElementById('modal').classList.add('active');
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('active');
+  }
+
+  // Event Listeners
+  document.getElementById('search-input').addEventListener('input', e => {
+    searchQuery = e.target.value;
+    renderCards();
+  });
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeGroup = btn.getAttribute('data-group');
+      renderCards();
+    });
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  renderCards();
+</script>
+</body>
+</html>

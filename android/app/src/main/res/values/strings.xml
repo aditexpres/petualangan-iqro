@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Petualangan Iqro</string>
+    <string name="title_activity_main">Petualangan Iqro</string>
+    <string name="package_name">com.iqro.gameanak</string>
+    <string name="custom_url_scheme">com.iqro.gameanak</string>
+</resources>

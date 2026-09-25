@@ -1,0 +1,99 @@
+﻿@import "tailwindcss";
+
+@theme {
+  --font-nunito: 'Nunito', system-ui, sans-serif;
+  --font-arabic: 'Noto Naskh Arabic', 'Amiri Quran', serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  touch-action: manipulation;
+}
+
+.font-arabic {
+  font-family: 'Noto Naskh Arabic', 'Amiri Quran', 'Traditional Arabic', serif;
+}
+
+/* Custom 3D button push effect for kids */
+.btn-kid-green {
+  background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%);
+  box-shadow: 0 6px 0 #15803d, 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+  transition: all 0.1s ease;
+}
+.btn-kid-green:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #15803d, 0 5px 8px -3px rgba(0, 0, 0, 0.2);
+}
+
+.btn-kid-amber {
+  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+  box-shadow: 0 6px 0 #b45309, 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+  transition: all 0.1s ease;
+}
+.btn-kid-amber:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #b45309, 0 5px 8px -3px rgba(0, 0, 0, 0.2);
+}
+
+.btn-kid-blue {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  box-shadow: 0 6px 0 #0369a1, 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+  transition: all 0.1s ease;
+}
+.btn-kid-blue:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #0369a1, 0 5px 8px -3px rgba(0, 0, 0, 0.2);
+}
+
+.btn-kid-purple {
+  background: linear-gradient(180deg, #c084fc 0%, #9333ea 100%);
+  box-shadow: 0 6px 0 #7e22ce, 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+  transition: all 0.1s ease;
+}
+.btn-kid-purple:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #7e22ce, 0 5px 8px -3px rgba(0, 0, 0, 0.2);
+}
+
+.btn-kid-white {
+  background: #ffffff;
+  box-shadow: 0 6px 0 #cbd5e1, 0 10px 15px -3px rgba(0, 0, 0, 0.15);
+  transition: all 0.1s ease;
+}
+.btn-kid-white:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #cbd5e1, 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+}
+
+/* Animations */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(1deg);
+  }
+}
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes pulse-subtle {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+.animate-pulse-subtle {
+  animation: pulse-subtle 2s ease-in-out infinite;
+}
