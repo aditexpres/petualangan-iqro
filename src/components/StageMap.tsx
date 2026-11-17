@@ -21,36 +21,30 @@ export const StageMap: React.FC<StageMapProps> = ({
       {/* Header Volume Banner */}
       <div className={`bg-gradient-to-r ${volume.color} rounded-3xl p-6 text-white shadow-xl mb-8 border-4 border-white/40 flex items-center justify-between relative overflow-hidden`}>
         <div className="relative z-10">
-          <span className="px-3 py-1 bg-black/20 backdrop-blur-md rounded-full text-xs font-bold uppercase tracking-wider mb-2 inline-block">
+          <span className="px-3 py-1 bg-black/25 rounded-full text-xs font-bold uppercase tracking-wider mb-2 inline-block">
             {volume.title}
           </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold mb-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold mb-1">
             {volume.subtitle}
-          </h2>
-          <p className="text-white/90 text-xs sm:text-sm font-medium max-w-md">
+          </h1>
+          <p className="text-white/95 text-xs sm:text-sm font-medium max-w-md">
             {volume.description}
           </p>
         </div>
-        <div className="text-6xl sm:text-7xl opacity-40 select-none">
+        <div className="text-6xl sm:text-7xl opacity-40 select-none" aria-hidden="true">
           {volume.icon}
         </div>
       </div>
 
       {/* Stage Cards / Roadmap */}
       <div className="space-y-4">
-        {volume.stages.map((stage, idx) => {
+        {volume.stages.map((stage) => {
           const stars = stageStars[stage.id] || 0;
-          // Unlocked if it is the first stage of Iqro 1, or if previous stage has stars, or default unlocked for easy play
-          const isUnlocked = idx === 0 || (stageStars[volume.stages[idx - 1]?.id] !== undefined) || true;
 
           return (
             <div
               key={stage.id}
-              className={`bg-white rounded-3xl p-5 border-4 transition-all duration-200 shadow-md ${
-                isUnlocked
-                  ? 'border-sky-300 hover:border-sky-400 hover:shadow-xl'
-                  : 'border-gray-200 opacity-60'
-              }`}
+              className="bg-white rounded-3xl p-5 border-4 border-sky-300 hover:border-sky-400 hover:shadow-xl transition-all duration-200 shadow-md"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 {/* Left info */}
@@ -59,10 +53,10 @@ export const StageMap: React.FC<StageMapProps> = ({
                     {stage.stageNumber}
                   </div>
                   <div>
-                    <h3 className="text-base sm:text-lg font-extrabold text-gray-800">
+                    <h2 className="text-base sm:text-lg font-extrabold text-gray-800">
                       {stage.title}
-                    </h3>
-                    <p className="text-xs text-gray-500 font-semibold mb-2">
+                    </h2>
+                    <p className="text-xs text-gray-600 font-semibold mb-2">
                       {stage.description}
                     </p>
 
@@ -71,6 +65,7 @@ export const StageMap: React.FC<StageMapProps> = ({
                       {[1, 2, 3].map((sIndex) => (
                         <Star
                           key={sIndex}
+                          aria-hidden="true"
                           className={`w-4 h-4 ${
                             sIndex <= stars
                               ? 'text-amber-400 fill-amber-400 drop-shadow-sm'
@@ -79,7 +74,7 @@ export const StageMap: React.FC<StageMapProps> = ({
                         />
                       ))}
                       {stars > 0 && (
-                        <span className="ml-1 text-xs font-bold text-amber-700">
+                        <span className="ml-1 text-xs font-bold text-amber-800">
                           {stars}/3 Bintang
                         </span>
                       )}
@@ -88,28 +83,30 @@ export const StageMap: React.FC<StageMapProps> = ({
                 </div>
 
                 {/* Right action buttons */}
-                <div className="flex items-center gap-2 self-end sm:self-center">
+                <div className="flex items-center gap-2.5 self-end sm:self-center">
                   {/* Study Button */}
                   <button
+                    type="button"
                     onClick={() => {
                       soundManager.playClick();
                       onStartStudy(stage);
                     }}
-                    className="px-3 py-2 bg-sky-100 hover:bg-sky-200 text-sky-800 font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-sky-300 flex items-center gap-1.5 transition-colors"
+                    className="min-h-[48px] px-4 py-2.5 bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-sky-300 flex items-center gap-1.5 transition-colors"
                   >
-                    <BookOpen className="w-4 h-4" />
+                    <BookOpen className="w-4 h-4" aria-hidden="true" />
                     <span>Belajar</span>
                   </button>
 
                   {/* Play Quiz Button */}
                   <button
+                    type="button"
                     onClick={() => {
                       soundManager.playClick();
                       onStartQuiz(stage);
                     }}
-                    className="btn-kid-green px-4 py-2 text-white font-black text-xs sm:text-sm rounded-2xl flex items-center gap-1.5"
+                    className="min-h-[48px] btn-kid-green px-4 py-2.5 text-white font-black text-xs sm:text-sm rounded-2xl flex items-center gap-1.5"
                   >
-                    <Play className="w-4 h-4 fill-white" />
+                    <Play className="w-4 h-4 fill-white" aria-hidden="true" />
                     <span>Main Game!</span>
                   </button>
                 </div>

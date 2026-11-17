@@ -3,7 +3,7 @@ import { generateFullIqroData } from './questionBankGenerator';
 
 export * from './types';
 
-// Full Master Question Bank: 150 questions per stage (20 stages x 150 = 3,000 questions)
+// Full Master Question Bank: 150 questions per stage (18 stages x 150 = 2,700 questions)
 export const IQRO_DATA: IqroVolume[] = generateFullIqroData();
 
 export interface UserProgress {

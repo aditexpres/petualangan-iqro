@@ -4,6 +4,7 @@ class SoundManager {
   private ctx: AudioContext | null = null;
   private soundEnabled: boolean = true;
   private currentAudio: HTMLAudioElement | null = null;
+  private currentAudioCleanup: (() => void) | null = null;
 
   constructor() {
     // AudioContext will be initialized on first user interaction
@@ -21,10 +22,33 @@ class SoundManager {
     }
   }
 
+  public stopAll() {
+    if (this.currentAudioCleanup) {
+      this.currentAudioCleanup();
+      this.currentAudioCleanup = null;
+    }
+    if (this.currentAudio) {
+      try {
+        this.currentAudio.pause();
+        this.currentAudio.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      this.currentAudio = null;
+    }
+    if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
   public setSoundEnabled(enabled: boolean) {
     this.soundEnabled = enabled;
-    if (!enabled && this.currentAudio) {
-      this.currentAudio.pause();
+    if (!enabled) {
+      this.stopAll();
     }
   }
 
@@ -191,27 +215,37 @@ class SoundManager {
     this.initContext();
 
     // Stop currently playing audio if any
-    if (this.currentAudio) {
-      try {
-        this.currentAudio.pause();
-        this.currentAudio.currentTime = 0;
-      } catch {
-        // ignore
-      }
-    }
+    this.stopAll();
 
     // 1. Primary: Bundled local offline Arabic MP3 file (only when a verified pre-recorded base ID starting with q- is present)
     if (questionId && questionId.startsWith('q-')) {
+      let wasCancelled = false;
       try {
         const audio = new Audio(`audio/${questionId}.mp3`);
         this.currentAudio = audio;
         await new Promise<void>((resolve, reject) => {
-          audio.onended = () => resolve();
-          audio.onerror = (err) => reject(err);
-          audio.play().catch(reject);
+          this.currentAudioCleanup = () => {
+            wasCancelled = true;
+            audio.onended = null;
+            audio.onerror = null;
+            resolve();
+          };
+          audio.onended = () => {
+            this.currentAudioCleanup = null;
+            resolve();
+          };
+          audio.onerror = (err) => {
+            this.currentAudioCleanup = null;
+            reject(err);
+          };
+          audio.play().catch((err) => {
+            this.currentAudioCleanup = null;
+            reject(err);
+          });
         });
         return;
       } catch {
+        if (wasCancelled) return;
         // Local file not available, continue to SpeechSynthesis
       }
     }

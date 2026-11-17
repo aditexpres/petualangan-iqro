@@ -112,18 +112,17 @@ async function main() {
       }
 
       // 3. Otherwise download from Google TTS
-      let success = false;
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
           await downloadTts(task.textToSpeak, targetFile);
           downloaded++;
-          success = true;
           break;
-        } catch (err: any) {
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err);
           if (attempt < 3) {
             await new Promise(r => setTimeout(r, 600 * attempt));
           } else {
-            console.error(`Worker ${workerId} failed ${task.id} (${task.textToSpeak}): ${err.message}`);
+            console.error(`Worker ${workerId} failed ${task.id} (${task.textToSpeak}): ${msg}`);
             failed++;
           }
         }

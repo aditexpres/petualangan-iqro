@@ -24,7 +24,7 @@ export const iqro4Data: IqroVolume = {
         { id: "q-4-7", arabic: "رَحِيْمٍ", correctAnswer: "Ro - Hii - Min", options: ["Ro - Hii - Min", "Ro - Hi - Min", "Ro - Hii - Man", "Ro - Hii - Mun"], explanation: "Ro pendek, Hii mad kasrah, Min kasratain: 'Ro - Hii - Min'.", phoneticAudioCue: "رَحِيمٍ" },
         { id: "q-4-8", arabic: "اَحَدٌ", correctAnswer: "A - Ha - Dun", options: ["A - Ha - Dun", "A - Ha - Dan", "A - Ha - Din", "Aa - Ha - Dun"], explanation: "Alif, Ha pendek, Dun dhammatain: 'A - Ha - Dun'.", phoneticAudioCue: "أَحَدٌ" },
         { id: "q-4-9", arabic: "صُحُفًا", correctAnswer: "Shu - Hu - Fan", options: ["Shu - Hu - Fan", "Sho - Ha - Fan", "Shu - Hu - Fin", "Shu - Hu - Fun"], explanation: "Shu dan Hu dhammah, Fan fathatain: 'Shu - Hu - Fan'.", phoneticAudioCue: "صُحُفًا" },
-        { id: "q-4-10", arabic: "خَيْرٌ", correctAnswer: "Khow - Run", options: ["Khow - Run", "Kha - Yi - Run", "Khow - Rin", "Khow - Ran"], explanation: "Kho fathah bertemu Ya sukun (huruf liin), Run tanwin: 'Khow - Run'.", phoneticAudioCue: "خَيْرٌ" }
+        { id: "q-4-10", arabic: "خَيْرٌ", correctAnswer: "Khoy - Run", options: ["Khoy - Run", "Kho - Yi - Run", "Khoy - Rin", "Khoy - Ron"], explanation: "Kho fathah bertemu Ya sukun (huruf liin), Run tanwin: 'Khoy - Run'.", phoneticAudioCue: "خَيْرٌ" }
       ]
     },
     {
