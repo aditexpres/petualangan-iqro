@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, RefreshCw, Wifi, WifiOff, ExternalLink, Info, Download, Globe } from 'lucide-react';
+import { X, RefreshCw, Wifi, WifiOff, ExternalLink, Download, Globe } from 'lucide-react';
 import {
   APP_VERSION,
   GITHUB_PAGES_URL,
@@ -123,7 +123,14 @@ export const AboutVersionModal: React.FC<AboutVersionModalProps> = ({
       <div className="bg-white rounded-3xl max-w-md w-full border-4 border-sky-300 shadow-2xl p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-3 pb-3 border-b-2 border-slate-100">
           <div className="flex items-center gap-2.5">
-            <Info className="w-6 h-6 text-sky-800" aria-hidden="true" />
+            <img
+              src="./favicon.svg"
+              alt=""
+              width={40}
+              height={40}
+              aria-hidden="true"
+              className="w-10 h-10 rounded-xl shrink-0 shadow-sm"
+            />
             <div>
               <h2 id="about-modal-title" className="text-lg font-black text-slate-900">
                 Tentang &amp; Update Aplikasi

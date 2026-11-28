@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'iqro-game-cache-v6';
+const STATIC_CACHE = 'iqro-game-cache-v7';
 const AUDIO_CACHE = 'iqro-audio-cache-v1';
 const MAX_CACHED_AUDIO_FILES = 250;
 
@@ -6,7 +6,10 @@ const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
-  './favicon.svg'
+  './favicon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
