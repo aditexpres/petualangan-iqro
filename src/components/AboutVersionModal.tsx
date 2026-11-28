@@ -1,100 +1,113 @@
-import React, { useState, useEffect } from 'react';
-import { X, RefreshCw, Wifi, WifiOff, ExternalLink, Info } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { X, RefreshCw, Wifi, WifiOff, ExternalLink, Info, Download, Globe } from 'lucide-react';
 import {
   APP_VERSION,
-  GITHUB_LATEST_API_URL,
+  GITHUB_PAGES_URL,
   GITHUB_RELEASES_URL,
   detectRuntimePlatform,
+  getRuntimeKind,
 } from '../utils/appVersion';
+import {
+  checkForUpdates,
+  installTauriUpdateInApp,
+  applyPwaUpdateNow,
+  subscribePwaUpdate,
+} from '../utils/appUpdater';
+import type { AvailableUpdateInfo } from '../utils/appUpdater';
 import { soundManager } from '../utils/soundEffects';
 
 interface AboutVersionModalProps {
   isOnline: boolean;
+  initialUpdateInfo?: AvailableUpdateInfo | null;
   onClose: () => void;
 }
 
-interface ReleaseCheckState {
-  status: 'idle' | 'loading' | 'up-to-date' | 'update-available' | 'error';
-  latestVersion?: string;
-  releaseUrl?: string;
-  message?: string;
-}
+export const AboutVersionModal: React.FC<AboutVersionModalProps> = ({
+  isOnline,
+  initialUpdateInfo = null,
+  onClose,
+}) => {
+  const [status, setStatus] = useState<'idle' | 'checking' | 'up-to-date' | 'update-available' | 'installing' | 'error'>(
+    initialUpdateInfo?.available ? 'update-available' : 'idle'
+  );
+  const [updateInfo, setUpdateInfo] = useState<AvailableUpdateInfo | null>(initialUpdateInfo);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [installProgress, setInstallProgress] = useState(0);
+  const [installLabel, setInstallLabel] = useState('');
+  const [pwaReady, setPwaReady] = useState(false);
 
-function normalizeTag(tag: string): string {
-  return tag.trim().replace(/^v/i, '');
-}
-
-function compareSemver(current: string, latest: string): number {
-  const cParts = normalizeTag(current).split('.').map((n) => parseInt(n, 10) || 0);
-  const lParts = normalizeTag(latest).split('.').map((n) => parseInt(n, 10) || 0);
-  for (let i = 0; i < Math.max(cParts.length, lParts.length); i++) {
-    const a = cParts[i] || 0;
-    const b = lParts[i] || 0;
-    if (b > a) return 1;
-    if (b < a) return -1;
-  }
-  return 0;
-}
-
-export const AboutVersionModal: React.FC<AboutVersionModalProps> = ({ isOnline, onClose }) => {
-  const [checkState, setCheckState] = useState<ReleaseCheckState>({ status: 'idle' });
   const platformName = detectRuntimePlatform();
+  const runtimeKind = getRuntimeKind();
+
+  useEffect(() => {
+    return subscribePwaUpdate((ready) => {
+      setPwaReady(ready);
+      if (ready) {
+        setStatus((prev) => (prev === 'idle' ? 'update-available' : prev));
+      }
+    });
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && status !== 'installing') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [onClose, status]);
 
-  const handleCheckUpdates = async () => {
+  const handleCheckUpdates = useCallback(async () => {
     soundManager.playClick();
     if (!isOnline) {
-      setCheckState({
-        status: 'error',
-        message: 'Perangkat sedang offline. Sambungkan ke internet untuk memeriksa pembaruan di GitHub Releases.',
-      });
+      setStatus('error');
+      setErrorMessage('Perangkat sedang offline. Sambungkan ke internet untuk memeriksa pembaruan.');
       return;
     }
 
-    setCheckState({ status: 'loading' });
+    setStatus('checking');
+    setErrorMessage('');
     try {
-      const res = await fetch(GITHUB_LATEST_API_URL, {
-        headers: { Accept: 'application/vnd.github+json' },
-      });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const data = (await res.json()) as { tag_name?: string; html_url?: string };
-      const latestTag = data.tag_name || '';
-      const releaseUrl = data.html_url || GITHUB_RELEASES_URL;
-
-      if (!latestTag) {
-        throw new Error('Tag rilis tidak ditemukan');
-      }
-
-      if (compareSemver(APP_VERSION, latestTag) > 0) {
-        setCheckState({
-          status: 'update-available',
-          latestVersion: normalizeTag(latestTag),
-          releaseUrl,
-          message: `Versi baru v${normalizeTag(latestTag)} sudah tersedia di GitHub Releases!`,
-        });
+      const result = await checkForUpdates();
+      setUpdateInfo(result);
+      if (result.available || result.pwaUpdateReady) {
+        setStatus('update-available');
       } else {
-        setCheckState({
-          status: 'up-to-date',
-          latestVersion: normalizeTag(latestTag),
-          releaseUrl,
-          message: `Aplikasi sudah menggunakan versi terbaru (v${APP_VERSION}).`,
-        });
+        setStatus('up-to-date');
       }
     } catch {
-      setCheckState({
-        status: 'error',
-        message: 'Tidak dapat menghubungi GitHub saat ini. Silakan periksa koneksi atau buka halaman rilis secara manual.',
-      });
+      setStatus('error');
+      setErrorMessage('Tidak dapat menghubungi server GitHub saat ini. Coba lagi beberapa saat.');
     }
+  }, [isOnline]);
+
+  const handleDirectInstallOrDownload = async () => {
+    soundManager.playClick();
+    if (runtimeKind === 'tauri' && updateInfo?.supportsTauriInstall) {
+      setStatus('installing');
+      setInstallProgress(0);
+      setInstallLabel('Menghubungi server pembaruan...');
+      try {
+        await installTauriUpdateInApp((pct, label) => {
+          setInstallProgress(pct);
+          setInstallLabel(label);
+        });
+      } catch {
+        setStatus('error');
+        setErrorMessage('Gagal memasang pembaruan otomatis. Anda dapat mengunduh installer dari halaman Rilis GitHub.');
+      }
+      return;
+    }
+
+    if (runtimeKind === 'web' && (pwaReady || updateInfo?.pwaUpdateReady)) {
+      const applied = applyPwaUpdateNow();
+      if (!applied) {
+        window.location.reload();
+      }
+      return;
+    }
+
+    const url = updateInfo?.directDownloadUrl || updateInfo?.releaseUrl || GITHUB_RELEASES_URL;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -104,7 +117,7 @@ export const AboutVersionModal: React.FC<AboutVersionModalProps> = ({ isOnline, 
       aria-labelledby="about-modal-title"
       className="fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-4"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && status !== 'installing') onClose();
       }}
     >
       <div className="bg-white rounded-3xl max-w-md w-full border-4 border-sky-300 shadow-2xl p-5 sm:p-6 space-y-4">
@@ -113,7 +126,7 @@ export const AboutVersionModal: React.FC<AboutVersionModalProps> = ({ isOnline, 
             <Info className="w-6 h-6 text-sky-800" aria-hidden="true" />
             <div>
               <h2 id="about-modal-title" className="text-lg font-black text-slate-900">
-                Tentang &amp; Cek Versi
+                Tentang &amp; Update Aplikasi
               </h2>
               <p className="text-xs font-bold text-slate-600">Petualangan Iqro v{APP_VERSION}</p>
             </div>
@@ -121,9 +134,10 @@ export const AboutVersionModal: React.FC<AboutVersionModalProps> = ({ isOnline, 
 
           <button
             type="button"
+            disabled={status === 'installing'}
             onClick={onClose}
             aria-label="Tutup dialog tentang aplikasi"
-            className="min-h-[44px] min-w-[44px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center"
+            className="min-h-[44px] min-w-[44px] rounded-2xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 flex items-center justify-center"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -143,9 +157,7 @@ export const AboutVersionModal: React.FC<AboutVersionModalProps> = ({ isOnline, 
             <span className="font-bold text-slate-600">Status Jaringan</span>
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black ${
-                isOnline
-                  ? 'bg-emerald-100 text-emerald-900'
-                  : 'bg-amber-100 text-amber-950'
+                isOnline ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-950'
               }`}
             >
               {isOnline ? (
@@ -163,38 +175,90 @@ export const AboutVersionModal: React.FC<AboutVersionModalProps> = ({ isOnline, 
           </div>
         </div>
 
-        <div className="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5 text-xs font-semibold text-slate-800 leading-relaxed">
-          Berisi 6 Jilid Iqro (18 tahap, 2.700 soal + audio MP3 offline), 31 kartu anatomi makhraj, latihan menulis 29 huruf Hijaiyah, serta font Arab dan Latin offline.
+        {/* Live Web Demo Link */}
+        <div className="bg-teal-50 border-2 border-teal-200 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-xs font-black text-teal-950">Coba Langsung di Web (GitHub Pages)</div>
+            <div className="text-[11px] font-semibold text-teal-900 truncate">{GITHUB_PAGES_URL}</div>
+          </div>
+          <a
+            href={GITHUB_PAGES_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-black text-xs inline-flex items-center gap-1 shrink-0"
+          >
+            <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Buka Web</span>
+          </a>
         </div>
 
-        {/* Update Check Result */}
-        {checkState.status === 'loading' && (
-          <div className="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 text-xs font-bold text-sky-900">
-            Memeriksa rilis terbaru di GitHub...
+        {/* Update Status States */}
+        {status === 'checking' && (
+          <div className="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 text-xs font-bold text-sky-900" role="status">
+            Memeriksa pembaruan terbaru...
           </div>
         )}
-        {checkState.status === 'up-to-date' && (
-          <div className="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-xs font-bold text-emerald-950">
-            {checkState.message}
+
+        {status === 'up-to-date' && (
+          <div className="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-xs font-bold text-emerald-950" role="status">
+            Aplikasi sudah menggunakan versi terbaru (v{APP_VERSION}).
           </div>
         )}
-        {checkState.status === 'update-available' && (
-          <div className="p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-400 space-y-2">
-            <p className="text-xs font-black text-amber-950">{checkState.message}</p>
-            <a
-              href={checkState.releaseUrl || GITHUB_RELEASES_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-black text-xs inline-flex items-center gap-1.5"
+
+        {status === 'installing' && (
+          <div className="p-3.5 rounded-2xl bg-sky-50 border-2 border-sky-300 space-y-2" role="status">
+            <div className="flex items-center justify-between text-xs font-black text-sky-950">
+              <span>{installLabel}</span>
+              <span>{installProgress}%</span>
+            </div>
+            <div className="w-full h-3 bg-sky-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-600 transition-all duration-200"
+                style={{ width: `${installProgress}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {status === 'update-available' && (
+          <div className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-400 space-y-3" role="status">
+            <div>
+              <div className="text-sm font-black text-amber-950">
+                Pembaruan Tersedia{updateInfo?.latestVersion ? `: v${updateInfo.latestVersion}` : ''}
+              </div>
+              <p className="text-xs font-semibold text-amber-900 mt-0.5">
+                {runtimeKind === 'tauri' && updateInfo?.supportsTauriInstall
+                  ? 'Siap diunduh dan dipasang otomatis langsung dari dalam aplikasi.'
+                  : runtimeKind === 'web' && (pwaReady || updateInfo?.pwaUpdateReady)
+                    ? 'Versi web terbaru sudah siap diterapkan.'
+                    : runtimeKind === 'android'
+                      ? 'Ketuk tombol di bawah untuk mengunduh APK versi terbaru dan memasangnya.'
+                      : 'Unduh file pembaruan versi terbaru untuk perangkat Anda.'}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleDirectInstallOrDownload}
+              className="w-full min-h-[48px] btn-kid-green py-3 px-4 rounded-2xl text-white font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2"
             >
-              <span>Unduh Versi Terbaru</span>
-              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-            </a>
+              <Download className="w-4 h-4" aria-hidden="true" />
+              <span>
+                {runtimeKind === 'tauri' && updateInfo?.supportsTauriInstall
+                  ? 'Update & Mulai Ulang Sekarang'
+                  : runtimeKind === 'web' && (pwaReady || updateInfo?.pwaUpdateReady)
+                    ? 'Terapkan Update Web Sekarang'
+                    : updateInfo?.directFileName
+                      ? `Unduh Update (${updateInfo.directFileName})`
+                      : 'Unduh Versi Terbaru'}
+              </span>
+            </button>
           </div>
         )}
-        {checkState.status === 'error' && (
-          <div className="p-3 rounded-2xl bg-rose-50 border-2 border-rose-300 text-xs font-bold text-rose-900">
-            {checkState.message}
+
+        {status === 'error' && (
+          <div className="p-3 rounded-2xl bg-rose-50 border-2 border-rose-300 text-xs font-bold text-rose-900" role="alert">
+            {errorMessage}
           </div>
         )}
 
@@ -202,11 +266,11 @@ export const AboutVersionModal: React.FC<AboutVersionModalProps> = ({ isOnline, 
           <button
             type="button"
             onClick={handleCheckUpdates}
-            disabled={checkState.status === 'loading'}
-            className="flex-1 min-h-[48px] btn-kid-blue py-3 px-4 rounded-2xl text-white font-black text-xs sm:text-sm inline-flex items-center justify-center gap-1.5"
+            disabled={status === 'checking' || status === 'installing'}
+            className="flex-1 min-h-[48px] btn-kid-blue disabled:opacity-50 py-3 px-4 rounded-2xl text-white font-black text-xs sm:text-sm inline-flex items-center justify-center gap-1.5"
           >
-            <RefreshCw className={`w-4 h-4 ${checkState.status === 'loading' ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span>Cek Versi Terbaru</span>
+            <RefreshCw className={`w-4 h-4 ${status === 'checking' ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <span>Cek Update Sekarang</span>
           </button>
 
           <a
@@ -215,7 +279,7 @@ export const AboutVersionModal: React.FC<AboutVersionModalProps> = ({ isOnline, 
             rel="noopener noreferrer"
             className="min-h-[48px] px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs sm:text-sm inline-flex items-center justify-center gap-1.5"
           >
-            <span>Halaman Rilis</span>
+            <span>Semua Rilis</span>
             <ExternalLink className="w-4 h-4" aria-hidden="true" />
           </a>
         </div>

@@ -11,6 +11,7 @@ import '@fontsource/amiri/arabic-400.css'
 import '@fontsource/amiri/arabic-700.css'
 import './index.css'
 import App from './App.tsx'
+import { initPwaServiceWorker } from './utils/appUpdater'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -18,12 +19,5 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
-// Register service worker for offline PWA installation on Android
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      // SW registration failed
-    });
-  });
-}
+initPwaServiceWorker();
 

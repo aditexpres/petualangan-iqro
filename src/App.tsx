@@ -29,6 +29,9 @@ import { WritingPractice } from './components/WritingPractice';
 import { SpeedDrill } from './components/SpeedDrill';
 import { ParentSettingsModal } from './components/ParentSettingsModal';
 import { AboutVersionModal } from './components/AboutVersionModal';
+import { checkForUpdates, subscribePwaUpdate } from './utils/appUpdater';
+import type { AvailableUpdateInfo } from './utils/appUpdater';
+import { APP_VERSION, GITHUB_RELEASES_URL } from './utils/appVersion';
 import { soundManager } from './utils/soundEffects';
 
 export function App() {
@@ -44,6 +47,7 @@ export function App() {
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
+  const [updateAvailableInfo, setUpdateAvailableInfo] = useState<AvailableUpdateInfo | null>(null);
 
   useEffect(() => {
     const goOnline = () => setIsOnline(true);
@@ -54,6 +58,34 @@ export function App() {
       window.removeEventListener('online', goOnline);
       window.removeEventListener('offline', goOffline);
     };
+  }, []);
+
+  useEffect(() => {
+    const unsubscribePwa = subscribePwaUpdate((ready) => {
+      if (ready) {
+        setUpdateAvailableInfo((prev) => ({
+          available: true,
+          latestVersion: prev?.latestVersion || APP_VERSION,
+          releaseUrl: prev?.releaseUrl || GITHUB_RELEASES_URL,
+          supportsTauriInstall: prev?.supportsTauriInstall || false,
+          pwaUpdateReady: true,
+        }));
+      }
+    });
+
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+      checkForUpdates()
+        .then((info) => {
+          if (info.available || info.pwaUpdateReady) {
+            setUpdateAvailableInfo(info);
+          }
+        })
+        .catch(() => {
+          // Silent background update check failure when network/API unavailable
+        });
+    }
+
+    return unsubscribePwa;
   }, []);
 
   // Profiles & per-child progress state
@@ -566,6 +598,7 @@ export function App() {
             volumes={IQRO_DATA}
             activeProfile={activeProfile}
             isOnline={isOnline}
+            updateAvailableInfo={updateAvailableInfo}
             onSelectVolume={handleSelectVolume}
             onOpenProfiles={() => setShowProfilesModal(true)}
             onOpenMakhraj={handleOpenMakhraj}
@@ -695,6 +728,7 @@ export function App() {
       {showAboutVersionModal && (
         <AboutVersionModal
           isOnline={isOnline}
+          initialUpdateInfo={updateAvailableInfo}
           onClose={() => setShowAboutVersionModal(false)}
         />
       )}

@@ -1,12 +1,12 @@
-const STATIC_CACHE = 'iqro-game-cache-v5';
+const STATIC_CACHE = 'iqro-game-cache-v6';
 const AUDIO_CACHE = 'iqro-audio-cache-v1';
 const MAX_CACHED_AUDIO_FILES = 250;
 
 const ASSETS_TO_CACHE = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/favicon.svg'
+  './',
+  './index.html',
+  './manifest.json',
+  './favicon.svg'
 ];
 
 self.addEventListener('install', (event) => {
@@ -27,6 +27,12 @@ self.addEventListener('activate', (event) => {
     )
   );
   self.clients.claim();
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 async function trimAudioCache(cache) {
@@ -62,10 +68,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for static bundled assets (JS, CSS, fonts, makhraj cards)
+  // Cache-first for static bundled assets (works on root and /petualangan-iqro/ subpath)
   if (
-    url.pathname.startsWith('/assets/') ||
-    url.pathname.startsWith('/makhraj_cards/')
+    url.pathname.includes('/assets/') ||
+    url.pathname.includes('/makhraj_cards/')
   ) {
     event.respondWith(
       caches.open(STATIC_CACHE).then(async (cache) => {

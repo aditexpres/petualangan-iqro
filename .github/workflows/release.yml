@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag rilis GitHub Releases (contoh: v1.1.0). Kosongkan untuk otomatis.'
+        description: 'Tag rilis GitHub Releases (contoh: v1.3.0). Kosongkan untuk otomatis.'
         required: false
         default: ''
   push:
@@ -66,21 +66,25 @@ jobs:
             target: x86_64-pc-windows-msvc
             bundles: nsis
             artifact_prefix: Windows-x64
+            updater_platform: windows-x86_64
           - label: Windows ARM64
             os: windows-latest
             target: aarch64-pc-windows-msvc
             bundles: nsis
             artifact_prefix: Windows-ARM64
+            updater_platform: windows-aarch64
           - label: macOS Apple Silicon
             os: macos-latest
             target: aarch64-apple-darwin
             bundles: dmg,app
             artifact_prefix: macOS-Apple-Silicon
+            updater_platform: darwin-aarch64
           - label: macOS Intel
             os: macos-latest
             target: x86_64-apple-darwin
             bundles: dmg,app
             artifact_prefix: macOS-Intel
+            updater_platform: darwin-x86_64
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout source
@@ -106,21 +110,35 @@ jobs:
         run: npm ci
 
       - name: Build Tauri app (${{ matrix.target }})
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
 
-      - name: Collect desktop installers
+      - name: Collect desktop installers & updater bundles
         shell: bash
         run: |
           mkdir -p artifacts
           BUNDLE_DIR="src-tauri/target/${{ matrix.target }}/release/bundle"
           if [ -d "$BUNDLE_DIR/nsis" ]; then
             for f in "$BUNDLE_DIR/nsis/"*.exe; do
-              cp "$f" "artifacts/Petualangan-Iqro-${{ matrix.artifact_prefix }}-Setup.exe"
+              [ -f "$f" ] && cp "$f" "artifacts/Petualangan-Iqro-${{ matrix.artifact_prefix }}-Setup.exe"
+            done
+            for s in "$BUNDLE_DIR/nsis/"*.exe.sig; do
+              [ -f "$s" ] && cp "$s" "artifacts/updater-${{ matrix.updater_platform }}.sig"
             done
           fi
           if [ -d "$BUNDLE_DIR/dmg" ]; then
             for f in "$BUNDLE_DIR/dmg/"*.dmg; do
-              cp "$f" "artifacts/Petualangan-Iqro-${{ matrix.artifact_prefix }}.dmg"
+              [ -f "$f" ] && cp "$f" "artifacts/Petualangan-Iqro-${{ matrix.artifact_prefix }}.dmg"
+            done
+          fi
+          if [ -d "$BUNDLE_DIR/macos" ]; then
+            for f in "$BUNDLE_DIR/macos/"*.app.tar.gz; do
+              [ -f "$f" ] && cp "$f" "artifacts/Petualangan-Iqro-${{ matrix.artifact_prefix }}.app.tar.gz"
+            done
+            for s in "$BUNDLE_DIR/macos/"*.app.tar.gz.sig; do
+              [ -f "$s" ] && cp "$s" "artifacts/updater-${{ matrix.updater_platform }}.sig"
             done
           fi
           ls -lh artifacts/
@@ -174,7 +192,7 @@ jobs:
           path: artifacts/*
 
   publish-release:
-    name: Publish Multi-Platform Release
+    name: Publish Multi-Platform Release & Updater Manifest
     needs: [build-web-and-android, build-desktop-tauri, build-ios-ipa]
     runs-on: ubuntu-latest
     steps:
@@ -188,12 +206,51 @@ jobs:
         id: tag
         run: |
           if [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            echo "name=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+            TAG_NAME="${GITHUB_REF#refs/tags/}"
           elif [[ -n "${{ github.event.inputs.release_tag }}" ]]; then
-            echo "name=${{ github.event.inputs.release_tag }}" >> "$GITHUB_OUTPUT"
+            TAG_NAME="${{ github.event.inputs.release_tag }}"
           else
-            echo "name=v1.2.0-build-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+            TAG_NAME="v1.3.0-build-${{ github.run_number }}"
           fi
+          echo "name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Generate Tauri latest.json updater manifest
+        run: |
+          node -e '
+          const fs = require("fs");
+          const path = require("path");
+          const tag = "${{ steps.tag.outputs.name }}";
+          const version = "${{ steps.tag.outputs.version }}";
+          const repo = "${{ github.repository }}";
+          const base = `https://github.com/${repo}/releases/download/${tag}`;
+          const mapping = {
+            "windows-x86_64": "Petualangan-Iqro-Windows-x64-Setup.exe",
+            "windows-aarch64": "Petualangan-Iqro-Windows-ARM64-Setup.exe",
+            "darwin-aarch64": "Petualangan-Iqro-macOS-Apple-Silicon.app.tar.gz",
+            "darwin-x86_64": "Petualangan-Iqro-macOS-Intel.app.tar.gz"
+          };
+          const platforms = {};
+          for (const [plat, filename] of Object.entries(mapping)) {
+            const sigPath = path.join("release-files", `updater-${plat}.sig`);
+            const filePath = path.join("release-files", filename);
+            if (fs.existsSync(sigPath) && fs.existsSync(filePath)) {
+              platforms[plat] = {
+                signature: fs.readFileSync(sigPath, "utf8").trim(),
+                url: `${base}/${filename}`
+              };
+              fs.unlinkSync(sigPath);
+            }
+          }
+          const manifest = {
+            version,
+            notes: "Pembaruan Petualangan Iqro tersedia melalui GitHub Releases.",
+            pub_date: new Date().toISOString(),
+            platforms
+          };
+          fs.writeFileSync("release-files/latest.json", JSON.stringify(manifest, null, 2));
+          console.log("Generated latest.json:", manifest);
+          '
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -201,11 +258,11 @@ jobs:
           tag_name: ${{ steps.tag.outputs.name }}
           name: "Petualangan Iqro ${{ steps.tag.outputs.name }}"
           body: |
-            Rilis multi-platform **Petualangan Iqro**:
+            Rilis multi-platform **Petualangan Iqro** (termasuk dukungan Auto-Updater Desktop, PWA Update, serta Web Demo di GitHub Pages):
             - Windows x64 (`Setup.exe`)
             - Windows ARM64 (`Setup.exe`)
-            - macOS Apple Silicon (`dmg`)
-            - macOS Intel (`dmg`)
+            - macOS Apple Silicon (`dmg` + updater `.app.tar.gz`)
+            - macOS Intel (`dmg` + updater `.app.tar.gz`)
             - Android (`apk`)
             - iPhone & iPad (`Unsigned.ipa` untuk AltStore / Sideloadly / TrollStore)
             - Web PWA (`PWA-Web.zip`)
