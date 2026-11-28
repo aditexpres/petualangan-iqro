@@ -208,7 +208,16 @@ function finalizeFourChoices(correct: string, candidates: string[], rng: () => n
 
 // Generate 4 distinct, pedagogically sound multiple-choice options
 function generateSmartOptions(_arabic: string, correct: string, pool: string[], rng: () => number): string[] {
-  // 1. Single tanwin question (e.g. Bin, Ban, Bun, Tin, Tan, Tun...)
+  // 0. Ha Besar (ه) special label
+  if (correct === "Ha (Besar)") {
+    return finalizeFourChoices(correct, ["Ha (Bersih)", "Kho", "Kha"], rng);
+  }
+
+  // 1. Single tanwin question (e.g. Bin, Ban, Bun, 'An, 'In, 'Un...)
+  if (correct === "'An" || correct === "'In" || correct === "'Un") {
+    const baseVowel = correct === "'In" ? "'I" : (correct === "'Un" ? "'U" : "'A");
+    return finalizeFourChoices(correct, ["'An", "'In", "'Un", baseVowel], rng);
+  }
   const tanwinMatch = correct.match(/^([A-Z'][a-z'A-Z]*?)(an|in|un|on)$/);
   if (tanwinMatch && !correct.includes(' - ') && !correct.includes(' ')) {
     const root = tanwinMatch[1];
@@ -221,10 +230,16 @@ function generateSmartOptions(_arabic: string, correct: string, pool: string[], 
     return finalizeFourChoices(correct, [an, inOpt, un, baseVowel], rng);
   }
 
-  // 2. Single kasrah question (e.g. Bi, Ti, Tsi, Ji, Hi, Khi, 'I...)
-  const kasrahMatch = correct.match(/^([A-Z'][a-z'A-Z]*?)i$/i);
-  if (kasrahMatch && !correct.includes(' - ') && !correct.includes(' ') && !correct.includes('(') && correct.endsWith('i')) {
-    const root = correct.slice(0, -1);
+  // 2. Single kasrah question (e.g. I, 'I, Bi, Ti, Tsi, Ji, Hi, Khi...)
+  if (correct === "I") {
+    return finalizeFourChoices(correct, ["A", "U", "Bi"], rng);
+  }
+  if (correct === "'I") {
+    return finalizeFourChoices(correct, ["'A", "'U", "I"], rng);
+  }
+  const kasrahMatch = correct.match(/^([A-Z'][a-z'A-Z]*?)i$/);
+  if (kasrahMatch && !correct.includes(' - ') && !correct.includes(' ') && !correct.includes('(')) {
+    const root = kasrahMatch[1];
     const isHeavy = ["Kh", "R", "Sh", "Dh", "Th", "Zh", "Gh", "Q"].includes(root);
     const a = isHeavy ? `${root}o` : `${root}a`;
     const u = `${root}u`;
@@ -232,10 +247,16 @@ function generateSmartOptions(_arabic: string, correct: string, pool: string[], 
     return finalizeFourChoices(correct, [a, u, `${altRoot}i`], rng);
   }
 
-  // 3. Single dhammah question (e.g. Bu, Tu, Tsu, Ju, Hu, Khu, 'U...)
-  const dhammahMatch = correct.match(/^([A-Z'][a-z'A-Z]*?)u$/i);
-  if (dhammahMatch && !correct.includes(' - ') && !correct.includes(' ') && !correct.includes('(') && correct.endsWith('u')) {
-    const root = correct.slice(0, -1);
+  // 3. Single dhammah question (e.g. U, 'U, Bu, Tu, Tsu, Ju, Hu, Khu...)
+  if (correct === "U") {
+    return finalizeFourChoices(correct, ["A", "I", "Bu"], rng);
+  }
+  if (correct === "'U") {
+    return finalizeFourChoices(correct, ["'A", "'I", "U"], rng);
+  }
+  const dhammahMatch = correct.match(/^([A-Z'][a-z'A-Z]*?)u$/);
+  if (dhammahMatch && !correct.includes(' - ') && !correct.includes(' ') && !correct.includes('(')) {
+    const root = dhammahMatch[1];
     const isHeavy = ["Kh", "R", "Sh", "Dh", "Th", "Zh", "Gh", "Q"].includes(root);
     const a = isHeavy ? `${root}o` : `${root}a`;
     const i = `${root}i`;
@@ -773,7 +794,13 @@ export function generateFullIqroData(): IqroVolume[] {
       stageNumber: 3,
       questions: buildStageQuestions(1, 3, iqro1Data.stages[2].questions, (emit) => {
         const L = H_FATHAH.slice(19);
-        for (const l of L) emit(l.ar, l.id, `Huruf tunggal '${l.id}' berharakat fathah.`, makeSeparatedAudioCue([l]));
+        for (const l of L) {
+          const label = l.ar === 'هَ' ? 'Ha (Besar)' : l.id;
+          const exp = l.ar === 'هَ'
+            ? `Huruf Ha besar (keluar dari pangkal tenggorokan dada): 'Ha'.`
+            : `Huruf tunggal '${l.id}' berharakat fathah.`;
+          emit(l.ar, label, exp, makeSeparatedAudioCue([l]));
+        }
         for (let i = 0; i < L.length; i++) {
           for (let j = 0; j < L.length; j++) {
             emit(`${L[i].ar} - ${L[j].ar}`, `${L[i].id} - ${L[j].id}`, `Dua huruf: '${L[i].id} - ${L[j].id}'.`, makeSeparatedAudioCue([L[i], L[j]]));

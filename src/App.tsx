@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { IQRO_DATA, loadProgress, saveProgress } from './data/iqroLevels';
 import type { IqroVolume, Stage, UserProgress } from './data/iqroLevels';
@@ -16,6 +16,8 @@ export function App() {
   const [selectedVolume, setSelectedVolume] = useState<IqroVolume | null>(null);
   const [selectedStage, setSelectedStage] = useState<Stage | null>(null);
   const [quizSessionKey, setQuizSessionKey] = useState(0);
+  const historyDepthRef = useRef(0);
+  const ignoringPopStateRef = useRef(false);
 
   // User progress state
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
@@ -30,6 +32,18 @@ export function App() {
   // Calculate total stars
   const totalStars = Object.values(progress.stageStars).reduce((acc, curr) => acc + curr, 0);
 
+  const syncHistoryBack = useCallback((isPopState: boolean) => {
+    if (isPopState) {
+      historyDepthRef.current = Math.max(0, historyDepthRef.current - 1);
+      return;
+    }
+    if (historyDepthRef.current > 0) {
+      historyDepthRef.current -= 1;
+      ignoringPopStateRef.current = true;
+      window.history.back();
+    }
+  }, []);
+
   const navigateBack = useCallback((isPopState = false) => {
     soundManager.stopAll();
 
@@ -38,18 +52,14 @@ export function App() {
       setShowGameOver(false);
       setSelectedStage(null);
       setCurrentView('stages');
-      if (!isPopState) {
-        window.history.replaceState({ view: 'stages' }, '');
-      }
+      syncHistoryBack(isPopState);
       return true;
     }
 
     if (currentView === 'quiz' || currentView === 'study') {
       setSelectedStage(null);
       setCurrentView('stages');
-      if (!isPopState) {
-        window.history.replaceState({ view: 'stages' }, '');
-      }
+      syncHistoryBack(isPopState);
       return true;
     }
 
@@ -57,14 +67,12 @@ export function App() {
       setSelectedStage(null);
       setSelectedVolume(null);
       setCurrentView('volumes');
-      if (!isPopState) {
-        window.history.replaceState({ view: 'volumes' }, '');
-      }
+      syncHistoryBack(isPopState);
       return true;
     }
 
     return false;
-  }, [currentView, showVictory, showGameOver]);
+  }, [currentView, showVictory, showGameOver, syncHistoryBack]);
 
   // Android hardware Back button
   useEffect(() => {
@@ -83,6 +91,10 @@ export function App() {
   // Browser Back button (popstate) & Escape key for modals
   useEffect(() => {
     const onPopState = () => {
+      if (ignoringPopStateRef.current) {
+        ignoringPopStateRef.current = false;
+        return;
+      }
       navigateBack(true);
     };
 
@@ -111,23 +123,34 @@ export function App() {
     setSelectedVolume(vol);
     setSelectedStage(null);
     setCurrentView('stages');
+    historyDepthRef.current += 1;
     window.history.pushState({ view: 'stages' }, '');
   };
 
-  const handleStartStudy = (stage: Stage) => {
+  const handleStartStudy = (stage: Stage, replaceHistory = false) => {
     soundManager.stopAll();
     setSelectedStage(stage);
     setCurrentView('study');
-    window.history.pushState({ view: 'study' }, '');
+    if (replaceHistory) {
+      window.history.replaceState({ view: 'study' }, '');
+    } else {
+      historyDepthRef.current += 1;
+      window.history.pushState({ view: 'study' }, '');
+    }
   };
 
-  const handleStartQuiz = (stage: Stage) => {
+  const handleStartQuiz = (stage: Stage, replaceHistory = false) => {
     soundManager.stopAll();
     setSelectedStage(stage);
     setLives(3);
     setQuizSessionKey((prev) => prev + 1);
     setCurrentView('quiz');
-    window.history.pushState({ view: 'quiz' }, '');
+    if (replaceHistory) {
+      window.history.replaceState({ view: 'quiz' }, '');
+    } else {
+      historyDepthRef.current += 1;
+      window.history.pushState({ view: 'quiz' }, '');
+    }
   };
 
   const handleQuizFinish = (earnedScore: number, earnedStars: number) => {
@@ -164,17 +187,24 @@ export function App() {
 
     if (currentIndex >= 0 && currentIndex + 1 < selectedVolume.stages.length) {
       const nextStage = selectedVolume.stages[currentIndex + 1];
-      handleStartQuiz(nextStage);
+      handleStartQuiz(nextStage, true);
     } else {
       const nextVolIndex = IQRO_DATA.findIndex((v) => v.id === selectedVolume.id) + 1;
       if (nextVolIndex < IQRO_DATA.length) {
         const nextVol = IQRO_DATA[nextVolIndex];
         setSelectedVolume(nextVol);
-        handleStartQuiz(nextVol.stages[0]);
+        handleStartQuiz(nextVol.stages[0], true);
       } else {
+        soundManager.stopAll();
         setSelectedStage(null);
         setSelectedVolume(null);
         setCurrentView('volumes');
+        if (historyDepthRef.current > 0) {
+          const stepsBack = historyDepthRef.current;
+          historyDepthRef.current = 0;
+          ignoringPopStateRef.current = true;
+          window.history.go(-stepsBack);
+        }
       }
     }
   };
@@ -238,7 +268,7 @@ export function App() {
           <StudyMode
             key={selectedStage.id}
             stage={selectedStage}
-            onStartQuiz={() => handleStartQuiz(selectedStage)}
+            onStartQuiz={() => handleStartQuiz(selectedStage, true)}
           />
         )}
 
@@ -263,12 +293,10 @@ export function App() {
           onNextStage={handleNextStage}
           onReplay={() => {
             setShowVictory(false);
-            handleStartQuiz(selectedStage);
+            handleStartQuiz(selectedStage, true);
           }}
           onHome={() => {
-            setShowVictory(false);
-            setSelectedStage(null);
-            setCurrentView('stages');
+            navigateBack(false);
           }}
         />
       )}
@@ -278,16 +306,14 @@ export function App() {
         <GameOverModal
           onRetry={() => {
             setShowGameOver(false);
-            handleStartQuiz(selectedStage);
+            handleStartQuiz(selectedStage, true);
           }}
           onStudy={() => {
             setShowGameOver(false);
-            handleStartStudy(selectedStage);
+            handleStartStudy(selectedStage, true);
           }}
           onHome={() => {
-            setShowGameOver(false);
-            setSelectedStage(null);
-            setCurrentView('stages');
+            navigateBack(false);
           }}
         />
       )}

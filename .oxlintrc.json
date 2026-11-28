@@ -11,7 +11,9 @@
     "Makhraj*/**",
     "Platform/**",
     "my application/**",
-    "jdk17/**"
+    "jdk17/**",
+    "antigravity/**",
+    "antigravity_data/**"
   ],
   "rules": {
     "react/rules-of-hooks": "error",

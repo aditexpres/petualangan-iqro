@@ -2,6 +2,8 @@
 
 class SoundManager {
   private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private activeOscillators: Set<OscillatorNode> = new Set();
   private soundEnabled: boolean = true;
   private currentAudio: HTMLAudioElement | null = null;
   private currentAudioCleanup: (() => void) | null = null;
@@ -15,11 +17,33 @@ class SoundManager {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.connect(this.ctx.destination);
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(1, this.ctx.currentTime);
+    }
+  }
+
+  private registerOscillator(osc: OscillatorNode, gain: GainNode) {
+    const dest = this.masterGain || this.ctx?.destination;
+    if (dest) {
+      gain.connect(dest);
+    }
+    this.activeOscillators.add(osc);
+    osc.onended = () => {
+      this.activeOscillators.delete(osc);
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch {
+        // ignore
+      }
+    };
   }
 
   public stopAll() {
@@ -36,6 +60,14 @@ class SoundManager {
       }
       this.currentAudio = null;
     }
+    this.activeOscillators.forEach((osc) => {
+      try {
+        osc.stop();
+      } catch {
+        // ignore
+      }
+    });
+    this.activeOscillators.clear();
     if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -74,7 +106,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      this.registerOscillator(osc, gain);
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.08);
@@ -103,7 +135,7 @@ class SoundManager {
         gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.35);
 
         osc.connect(gain);
-        gain.connect(this.ctx!.destination);
+        this.registerOscillator(osc, gain);
 
         osc.start(startTime);
         osc.stop(startTime + 0.35);
@@ -131,7 +163,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.25);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      this.registerOscillator(osc, gain);
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.25);
@@ -167,7 +199,7 @@ class SoundManager {
         gain.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
 
         osc.connect(gain);
-        gain.connect(this.ctx!.destination);
+        this.registerOscillator(osc, gain);
 
         osc.start(startTime);
         osc.stop(startTime + duration);
@@ -200,7 +232,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      this.registerOscillator(osc, gain);
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.3);
@@ -244,8 +276,12 @@ class SoundManager {
           });
         });
         return;
-      } catch {
+      } catch (err: unknown) {
         if (wasCancelled) return;
+        if (err instanceof DOMException && err.name === 'NotAllowedError') {
+          // Browser autoplay blocked before user gesture; don't fall back to mismatched TTS
+          return;
+        }
         // Local file not available, continue to SpeechSynthesis
       }
     }
@@ -261,29 +297,58 @@ class SoundManager {
       const arabicVoice = voices.find(v => v.lang.startsWith('ar'));
       const idVoice = voices.find(v => v.lang.startsWith('id'));
 
+      const speakAndAwait = (utterance: SpeechSynthesisUtterance) =>
+        new Promise<void>((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            this.currentAudioCleanup = null;
+            resolve();
+          };
+          this.currentAudioCleanup = finish;
+          utterance.onend = finish;
+          utterance.onerror = finish;
+          setTimeout(finish, 6000);
+          window.speechSynthesis.speak(utterance);
+        });
+
       if (cleanArabic) {
         const utterance = new SpeechSynthesisUtterance(cleanArabic);
         utterance.lang = 'ar-SA';
         if (arabicVoice) utterance.voice = arabicVoice;
         utterance.rate = 0.75;
 
-        utterance.onerror = () => {
-          if (cleanLatin) {
-            const latUtterance = new SpeechSynthesisUtterance(cleanLatin);
-            latUtterance.lang = 'id-ID';
-            if (idVoice) latUtterance.voice = idVoice;
-            latUtterance.rate = 0.85;
-            window.speechSynthesis.speak(latUtterance);
-          }
-        };
-
-        window.speechSynthesis.speak(utterance);
+        await new Promise<void>((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            this.currentAudioCleanup = null;
+            resolve();
+          };
+          this.currentAudioCleanup = finish;
+          utterance.onend = finish;
+          utterance.onerror = () => {
+            if (cleanLatin) {
+              const latUtterance = new SpeechSynthesisUtterance(cleanLatin);
+              latUtterance.lang = 'id-ID';
+              if (idVoice) latUtterance.voice = idVoice;
+              latUtterance.rate = 0.85;
+              speakAndAwait(latUtterance).then(finish);
+            } else {
+              finish();
+            }
+          };
+          setTimeout(finish, 6000);
+          window.speechSynthesis.speak(utterance);
+        });
       } else if (cleanLatin) {
         const utterance = new SpeechSynthesisUtterance(cleanLatin);
         utterance.lang = 'id-ID';
         if (idVoice) utterance.voice = idVoice;
         utterance.rate = 0.85;
-        window.speechSynthesis.speak(utterance);
+        await speakAndAwait(utterance);
       }
     } catch {
       // ignore
