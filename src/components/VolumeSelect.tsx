@@ -1,99 +1,259 @@
 ﻿import React from 'react';
 import type { IqroVolume } from '../data/types';
-import { Star, BookOpen, ChevronRight } from 'lucide-react';
+import type { ChildProfile } from '../utils/profileStorage';
+import {
+  getEffectiveStreak,
+  getLast7DaysActivity,
+  isVolumeCompleted,
+  getVolumeStars,
+} from '../utils/profileStorage';
+import { Star, BookOpen, ChevronRight, Flame, Users, Image, BookmarkCheck, Award } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
 
 interface VolumeSelectProps {
   volumes: IqroVolume[];
+  activeProfile: ChildProfile;
   onSelectVolume: (volume: IqroVolume) => void;
-  stageStars: Record<string, number>;
+  onOpenProfiles: () => void;
+  onOpenMakhraj: () => void;
+  onStartDifficultPractice: () => void;
+  onOpenCertificate: (volume: IqroVolume) => void;
 }
 
 export const VolumeSelect: React.FC<VolumeSelectProps> = ({
   volumes,
+  activeProfile,
   onSelectVolume,
-  stageStars
+  onOpenProfiles,
+  onOpenMakhraj,
+  onStartDifficultPractice,
+  onOpenCertificate,
 }) => {
+  const effectiveStreak = getEffectiveStreak(activeProfile);
+  const weekDots = getLast7DaysActivity(activeProfile);
+  const difficultCount = activeProfile.difficultQuestionIds.length;
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-6">
+      {/* Child Profile & Daily Streak Card */}
+      <section
+        aria-label="Profil Anak dan Streak Harian"
+        className="bg-white rounded-3xl p-4 sm:p-5 border-4 border-sky-200 shadow-md mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div className="flex items-center gap-3.5">
+          <div className="w-14 h-14 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center text-3xl shrink-0" aria-hidden="true">
+            {activeProfile.avatar}
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-base sm:text-lg font-black text-slate-900">
+                Halo, {activeProfile.name}!
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-100 border border-orange-300 text-orange-900 text-xs font-black">
+                <Flame className="w-3.5 h-3.5 text-orange-600" aria-hidden="true" />
+                {effectiveStreak > 0 ? `${effectiveStreak} Hari Beruntun` : 'Streak: 0 Hari'}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 mt-1.5" aria-label="Aktivitas 7 hari terakhir">
+              {weekDots.map((dot) => (
+                <span
+                  key={dot.dateStr}
+                  title={dot.dateStr}
+                  className={`inline-flex items-center justify-center w-7 h-6 rounded-lg text-[10px] font-black border ${
+                    dot.isActive
+                      ? 'bg-emerald-600 text-white border-emerald-700'
+                      : dot.isToday
+                        ? 'bg-amber-100 text-amber-950 border-amber-400'
+                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                  }`}
+                >
+                  {dot.label[0]}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            soundManager.playClick();
+            onOpenProfiles();
+          }}
+          className="min-h-[48px] px-4 py-2.5 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-900 border-2 border-sky-300 font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
+        >
+          <Users className="w-4 h-4" aria-hidden="true" />
+          <span>Ganti / Tambah Profil</span>
+        </button>
+      </section>
+
       {/* Hero Welcome Banner */}
-      <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 rounded-3xl p-6 sm:p-8 text-white shadow-xl mb-8 relative overflow-hidden border-4 border-amber-300">
-        <div className="absolute -right-6 -bottom-6 text-8xl opacity-30 select-none" aria-hidden="true">
+      <div className="bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl mb-6 relative overflow-hidden border-4 border-amber-300">
+        <div className="absolute -right-6 -bottom-6 text-8xl opacity-25 select-none" aria-hidden="true">
           📖
         </div>
         <div className="relative z-10 max-w-lg">
-          <div className="inline-flex items-center gap-2 bg-black/20 px-3 py-1 rounded-full text-xs sm:text-sm font-bold mb-3 border border-white/40">
+          <div className="inline-flex items-center gap-2 bg-black/25 px-3 py-1 rounded-full text-xs sm:text-sm font-bold mb-3 border border-white/40">
             <BookOpen className="w-4 h-4 text-amber-100" aria-hidden="true" />
-            <span>Game Belajar Membaca Al-Qur'an</span>
+            <span>Game Belajar Membaca Al-Qur&apos;an</span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight mb-2 drop-shadow-md">
             Pilih Jilid Iqro!
           </h1>
           <p className="text-white text-sm sm:text-base font-semibold leading-relaxed">
-            Mulai dari pengenalan huruf Hijaiyah dasar di Iqro 1 hingga lancar dan mahir membaca Al-Qur'an di Iqro 6!
+            Mulai dari pengenalan huruf Hijaiyah dasar di Iqro 1 hingga lancar dan mahir membaca Al-Qur&apos;an di Iqro 6!
           </p>
         </div>
+      </div>
+
+      {/* Special Learning Modes: Galeri Makhraj & Kotak Bacaan Sulit */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-7">
+        <button
+          type="button"
+          onClick={() => {
+            soundManager.playClick();
+            onOpenMakhraj();
+          }}
+          className="w-full min-h-[76px] text-left bg-white hover:bg-teal-50 rounded-3xl p-4 sm:p-5 border-4 border-teal-300 shadow-md flex items-center justify-between gap-3 transition-all"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center shrink-0 border-2 border-teal-200">
+              <Image className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base font-black text-slate-900 truncate">
+                Galeri Gambar Makhraj
+              </h2>
+              <p className="text-xs font-semibold text-slate-700">
+                31 gambar anatomi letak keluar huruf &amp; audio pelafalan
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-teal-800 shrink-0" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            soundManager.playClick();
+            onStartDifficultPractice();
+          }}
+          className={`w-full min-h-[76px] text-left rounded-3xl p-4 sm:p-5 border-4 shadow-md flex items-center justify-between gap-3 transition-all ${
+            difficultCount > 0
+              ? 'bg-white hover:bg-rose-50 border-rose-300'
+              : 'bg-white hover:bg-emerald-50 border-emerald-200'
+          }`}
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div
+              className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border-2 ${
+                difficultCount > 0
+                  ? 'bg-rose-100 text-rose-800 border-rose-200'
+                  : 'bg-emerald-100 text-emerald-800 border-emerald-200'
+              }`}
+            >
+              <BookmarkCheck className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-black text-slate-900 truncate">
+                  Kotak Bacaan Sulit
+                </h2>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-black shrink-0 ${
+                    difficultCount > 0
+                      ? 'bg-rose-600 text-white'
+                      : 'bg-emerald-700 text-white'
+                  }`}
+                >
+                  {difficultCount} Soal
+                </span>
+              </div>
+              <p className="text-xs font-semibold text-slate-700">
+                {difficultCount > 0
+                  ? 'Latih ulang bacaan yang pernah salah sampai mahir'
+                  : 'Belum ada bacaan sulit! Semua jawabanmu lancar.'}
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-slate-700 shrink-0" aria-hidden="true" />
+        </button>
       </div>
 
       {/* Grid of Volumes */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {volumes.map((vol) => {
-          let earnedStars = 0;
-          const maxStars = vol.stages.length * 3;
-          vol.stages.forEach((stg) => {
-            earnedStars += stageStars[stg.id] || 0;
-          });
+          const { earned: earnedStars, max: maxStars } = getVolumeStars(vol, activeProfile.stageStars);
+          const completed = isVolumeCompleted(vol, activeProfile.stageStars);
 
           return (
-            <button
+            <div
               key={vol.id}
-              type="button"
-              onClick={() => {
-                soundManager.playClick();
-                onSelectVolume(vol);
-              }}
-              className="group w-full text-left bg-white rounded-3xl p-5 shadow-lg border-4 border-sky-200 hover:border-sky-400 hover:shadow-2xl transition-all duration-200 transform hover:-translate-y-1 relative flex flex-col justify-between"
+              className="bg-white rounded-3xl p-5 shadow-lg border-4 border-sky-200 hover:border-sky-400 transition-all duration-200 flex flex-col justify-between gap-3"
             >
-              <div className="w-full">
-                {/* Top Badge & Icon */}
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-100 to-indigo-100 flex items-center justify-center text-3xl border-2 border-sky-200 shadow-sm group-hover:scale-110 transition-transform" aria-hidden="true">
-                    {vol.icon}
+              <button
+                type="button"
+                onClick={() => {
+                  soundManager.playClick();
+                  onSelectVolume(vol);
+                }}
+                className="group w-full text-left flex-1 flex flex-col justify-between"
+              >
+                <div className="w-full">
+                  {/* Top Badge & Icon */}
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-100 to-indigo-100 flex items-center justify-center text-3xl border-2 border-sky-200 shadow-sm group-hover:scale-105 transition-transform" aria-hidden="true">
+                      {vol.icon}
+                    </div>
+                    <span className={`px-3 py-1 rounded-full text-xs font-black text-white ${vol.badgeColor} shadow-sm`}>
+                      {vol.title}
+                    </span>
                   </div>
-                  <span className={`px-3 py-1 rounded-full text-xs font-black text-white ${vol.badgeColor} shadow-sm`}>
+
+                  {/* Title & Subtitle */}
+                  <h2 className="text-xl font-extrabold text-gray-900 mb-1 group-hover:text-sky-800 transition-colors">
                     {vol.title}
-                  </span>
+                  </h2>
+                  <p className="text-xs font-bold text-sky-900 mb-2">
+                    {vol.subtitle}
+                  </p>
+                  <p className="text-xs text-gray-700 font-medium line-clamp-2 mb-4 leading-relaxed">
+                    {vol.description}
+                  </p>
                 </div>
 
-                {/* Title & Subtitle */}
-                <h2 className="text-xl font-extrabold text-gray-800 mb-1 group-hover:text-sky-700 transition-colors">
-                  {vol.title}
-                </h2>
-                <p className="text-xs font-bold text-sky-800 mb-2">
-                  {vol.subtitle}
-                </p>
-                <p className="text-xs text-gray-600 font-medium line-clamp-2 mb-4 leading-relaxed">
-                  {vol.description}
-                </p>
-              </div>
+                {/* Bottom Footer: Stages and Stars */}
+                <div className="w-full pt-3 border-t-2 border-gray-100 flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
+                    <BookOpen className="w-4 h-4 text-sky-700" aria-hidden="true" />
+                    <span>{vol.stages.length} Tahap</span>
+                  </div>
 
-              {/* Bottom Footer: Stages and Stars */}
-              <div className="w-full pt-3 border-t-2 border-gray-100 flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-gray-600">
-                  <BookOpen className="w-4 h-4 text-sky-600" aria-hidden="true" />
-                  <span>{vol.stages.length} Tahap</span>
-                </div>
+                  <div className="flex items-center gap-1 text-xs font-black text-amber-900 bg-amber-100 px-2.5 py-1 rounded-full border border-amber-300">
+                    <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" aria-hidden="true" />
+                    <span>{earnedStars}/{maxStars}</span>
+                  </div>
 
-                <div className="flex items-center gap-1 text-xs font-black text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full border border-amber-300">
-                  <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" aria-hidden="true" />
-                  <span>{earnedStars}/{maxStars}</span>
+                  <div className="w-9 h-9 rounded-full bg-sky-700 text-white flex items-center justify-center group-hover:bg-sky-800 transition-colors shadow" aria-hidden="true">
+                    <ChevronRight className="w-5 h-5" />
+                  </div>
                 </div>
+              </button>
 
-                <div className="w-9 h-9 rounded-full bg-sky-600 text-white flex items-center justify-center group-hover:bg-sky-700 transition-colors shadow" aria-hidden="true">
-                  <ChevronRight className="w-5 h-5" />
-                </div>
-              </div>
-            </button>
+              {completed && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundManager.playClick();
+                    onOpenCertificate(vol);
+                  }}
+                  className="w-full min-h-[44px] py-2 px-3 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 font-black text-xs flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Award className="w-4 h-4 text-amber-700" aria-hidden="true" />
+                  <span>Unduh Piagam Lulus {vol.title}</span>
+                </button>
+              )}
+            </div>
           );
         })}
       </div>

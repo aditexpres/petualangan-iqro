@@ -13,7 +13,9 @@
     "my application/**",
     "jdk17/**",
     "antigravity/**",
-    "antigravity_data/**"
+    "antigravity_data/**",
+    "src-tauri/**",
+    "ios/**"
   ],
   "rules": {
     "react/rules-of-hooks": "error",

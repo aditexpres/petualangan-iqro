@@ -30,6 +30,10 @@ local.properties
 captures/
 *.apk
 *.aab
+*.ipa
+
+# Tauri Rust build artifacts
+src-tauri/target/
 
 # Anchored: Exclude other sub-projects and non-project files ONLY at the root of D:\gemini ae
 /app/

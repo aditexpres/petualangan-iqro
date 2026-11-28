@@ -1,0 +1,214 @@
+name: Release Multi-Platform (7 Target)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag rilis GitHub Releases (contoh: v1.1.0). Kosongkan untuk otomatis.'
+        required: false
+        default: ''
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-web-and-android:
+    name: Build PWA & Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java 21 for Android Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies & build web (PWA)
+        run: |
+          npm ci
+          npm run build
+          mkdir -p artifacts
+          (cd dist && zip -r ../artifacts/Petualangan-Iqro-PWA-Web.zip .)
+
+      - name: Sync Capacitor Android & build APK
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../artifacts/Petualangan-Iqro-Android.apk
+
+      - name: Upload Web & Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-and-android
+          path: artifacts/*
+
+  build-desktop-tauri:
+    name: Build Desktop (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Windows x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundles: nsis
+            artifact_prefix: Windows-x64
+          - label: Windows ARM64
+            os: windows-latest
+            target: aarch64-pc-windows-msvc
+            bundles: nsis
+            artifact_prefix: Windows-ARM64
+          - label: macOS Apple Silicon
+            os: macos-latest
+            target: aarch64-apple-darwin
+            bundles: dmg,app
+            artifact_prefix: macOS-Apple-Silicon
+          - label: macOS Intel
+            os: macos-latest
+            target: x86_64-apple-darwin
+            bundles: dmg,app
+            artifact_prefix: macOS-Intel
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Tauri app (${{ matrix.target }})
+        run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+
+      - name: Collect desktop installers
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          BUNDLE_DIR="src-tauri/target/${{ matrix.target }}/release/bundle"
+          if [ -d "$BUNDLE_DIR/nsis" ]; then
+            for f in "$BUNDLE_DIR/nsis/"*.exe; do
+              cp "$f" "artifacts/Petualangan-Iqro-${{ matrix.artifact_prefix }}-Setup.exe"
+            done
+          fi
+          if [ -d "$BUNDLE_DIR/dmg" ]; then
+            for f in "$BUNDLE_DIR/dmg/"*.dmg; do
+              cp "$f" "artifacts/Petualangan-Iqro-${{ matrix.artifact_prefix }}.dmg"
+            done
+          fi
+          ls -lh artifacts/
+
+      - name: Upload desktop artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.artifact_prefix }}
+          path: artifacts/*
+
+  build-ios-ipa:
+    name: Build iPhone & iPad IPA (Unsigned Sideload)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies & sync Capacitor iOS
+        run: |
+          npm ci
+          npm run build
+          npx cap sync ios
+
+      - name: Build Unsigned iOS App & Package IPA
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+          mkdir -p ios/ipa/Payload artifacts
+          cp -R ios/build/Build/Products/Release-iphoneos/App.app ios/ipa/Payload/
+          (cd ios/ipa && zip -r ../../artifacts/Petualangan-Iqro-iPhone-iPad-Unsigned.ipa Payload)
+          ls -lh artifacts/
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: artifacts/*
+
+  publish-release:
+    name: Publish Multi-Platform Release
+    needs: [build-web-and-android, build-desktop-tauri, build-ios-ipa]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Determine release tag
+        id: tag
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            echo "name=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          elif [[ -n "${{ github.event.inputs.release_tag }}" ]]; then
+            echo "name=${{ github.event.inputs.release_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=v1.1.0-build-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: "Petualangan Iqro ${{ steps.tag.outputs.name }}"
+          body: |
+            Rilis multi-platform **Petualangan Iqro**:
+            - Windows x64 (`Setup.exe`)
+            - Windows ARM64 (`Setup.exe`)
+            - macOS Apple Silicon (`dmg`)
+            - macOS Intel (`dmg`)
+            - Android (`apk`)
+            - iPhone & iPad (`Unsigned.ipa` untuk AltStore / Sideloadly / TrollStore)
+            - Web PWA (`PWA-Web.zip`)
+          files: release-files/*
+          draft: false
+          prerelease: false

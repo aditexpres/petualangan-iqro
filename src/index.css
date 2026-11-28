@@ -3,7 +3,7 @@
 
 @theme {
   --font-nunito: 'Nunito', system-ui, sans-serif;
-  --font-arabic: 'Noto Naskh Arabic', 'Amiri Quran', serif;
+  --font-arabic: 'Noto Naskh Arabic', 'Amiri', serif;
 }
 
 * {
@@ -31,7 +31,16 @@ button:disabled,
 }
 
 .font-arabic {
-  font-family: 'Noto Naskh Arabic', 'Amiri Quran', 'Traditional Arabic', serif;
+  font-family: 'Noto Naskh Arabic', 'Amiri', 'Traditional Arabic', serif;
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+a[href]:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 2px;
 }
 
 /* Custom 3D button push effect for kids */
