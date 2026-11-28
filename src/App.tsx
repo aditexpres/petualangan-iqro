@@ -10,6 +10,7 @@ import {
   applyDailyStreak,
   isVolumeCompleted,
   getVolumeStars,
+  resetProfileProgress,
 } from './utils/profileStorage';
 import type { ProfilesStore, ChildProfile } from './utils/profileStorage';
 import { Navbar } from './components/Navbar';
@@ -24,6 +25,10 @@ import { GameOverModal } from './components/GameOverModal';
 import { MakhrajGallery } from './components/MakhrajGallery';
 import { ProfileModal } from './components/ProfileModal';
 import { CertificateModal } from './components/CertificateModal';
+import { WritingPractice } from './components/WritingPractice';
+import { SpeedDrill } from './components/SpeedDrill';
+import { ParentSettingsModal } from './components/ParentSettingsModal';
+import { AboutVersionModal } from './components/AboutVersionModal';
 import { soundManager } from './utils/soundEffects';
 
 export function App() {
@@ -35,12 +40,30 @@ export function App() {
   const historyDepthRef = useRef(0);
   const ignoringPopStateRef = useRef(false);
 
+  // Network online/offline live indicator
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
   // Profiles & per-child progress state
   const [profilesStore, setProfilesStore] = useState<ProfilesStore>(() => loadProfilesStore());
   const activeProfile: ChildProfile = getActiveProfile(profilesStore);
 
   // Modals
   const [showProfilesModal, setShowProfilesModal] = useState(false);
+  const [showParentSettingsModal, setShowParentSettingsModal] = useState(false);
+  const [showAboutVersionModal, setShowAboutVersionModal] = useState(false);
   const [certificateVolume, setCertificateVolume] = useState<IqroVolume | null>(null);
 
   // Game state
@@ -110,6 +133,16 @@ export function App() {
     (isPopState = false) => {
       soundManager.stopAll();
 
+      if (showAboutVersionModal) {
+        setShowAboutVersionModal(false);
+        return true;
+      }
+
+      if (showParentSettingsModal) {
+        setShowParentSettingsModal(false);
+        return true;
+      }
+
       if (showProfilesModal) {
         setShowProfilesModal(false);
         return true;
@@ -133,6 +166,13 @@ export function App() {
         return true;
       }
 
+      if (currentView === 'writing') {
+        setSelectedStage(null);
+        setCurrentView(selectedVolume ? 'stages' : 'volumes');
+        syncHistoryBack(isPopState);
+        return true;
+      }
+
       if (currentView === 'difficult' || currentView === 'makhraj') {
         setSelectedStage(null);
         setCurrentView('volumes');
@@ -140,7 +180,7 @@ export function App() {
         return true;
       }
 
-      if (currentView === 'quiz' || currentView === 'study') {
+      if (currentView === 'quiz' || currentView === 'study' || currentView === 'speed') {
         setSelectedStage(null);
         setCurrentView('stages');
         syncHistoryBack(isPopState);
@@ -157,7 +197,17 @@ export function App() {
 
       return false;
     },
-    [currentView, showVictory, showGameOver, showProfilesModal, certificateVolume, syncHistoryBack]
+    [
+      currentView,
+      selectedVolume,
+      showVictory,
+      showGameOver,
+      showProfilesModal,
+      showParentSettingsModal,
+      showAboutVersionModal,
+      certificateVolume,
+      syncHistoryBack,
+    ]
   );
 
   // Android hardware Back button
@@ -222,6 +272,14 @@ export function App() {
     window.history.pushState({ view: 'makhraj' }, '');
   };
 
+  const handleOpenWriting = () => {
+    soundManager.stopAll();
+    setSelectedStage(null);
+    setCurrentView('writing');
+    historyDepthRef.current += 1;
+    window.history.pushState({ view: 'writing' }, '');
+  };
+
   const handleStartDifficultPractice = (replaceHistory = false) => {
     soundManager.stopAll();
     setSelectedVolume(null);
@@ -248,6 +306,14 @@ export function App() {
       historyDepthRef.current += 1;
       window.history.pushState({ view: 'study' }, '');
     }
+  };
+
+  const handleStartSpeedDrill = (stage: Stage) => {
+    soundManager.stopAll();
+    setSelectedStage(stage);
+    setCurrentView('speed');
+    historyDepthRef.current += 1;
+    window.history.pushState({ view: 'speed' }, '');
   };
 
   const handleStartQuiz = (stage: Stage, mode: QuizMode = 'read', replaceHistory = false) => {
@@ -286,6 +352,39 @@ export function App() {
       }));
     },
     [updateActiveProfile]
+  );
+
+  const handleLetterWrittenMastered = useCallback(
+    (char: string) => {
+      updateActiveProfile((prof) => {
+        if (prof.writtenLetters.includes(char)) return applyDailyStreak(prof);
+        const withStreak = applyDailyStreak(prof);
+        return {
+          ...withStreak,
+          writtenLetters: [...withStreak.writtenLetters, char],
+        };
+      });
+    },
+    [updateActiveProfile]
+  );
+
+  const handleSpeedDrillComplete = useCallback(
+    (earnedScore: number) => {
+      if (!selectedStage) return;
+      updateActiveProfile((prof) => {
+        const withStreak = applyDailyStreak(prof);
+        const prevBest = withStreak.bestSpeedScore[selectedStage.id] || 0;
+        return {
+          ...withStreak,
+          totalScore: withStreak.totalScore + earnedScore,
+          bestSpeedScore: {
+            ...withStreak.bestSpeedScore,
+            [selectedStage.id]: Math.max(prevBest, earnedScore),
+          },
+        };
+      });
+    },
+    [selectedStage, updateActiveProfile]
   );
 
   const handleQuizFinish = (earnedScore: number, earnedStars: number) => {
@@ -401,13 +500,24 @@ export function App() {
     });
   };
 
+  const handleImportBackup = (importedStore: ProfilesStore) => {
+    saveProfilesStore(importedStore);
+    setProfilesStore(importedStore);
+  };
+
+  const handleResetActiveProfile = () => {
+    updateActiveProfile((prof) => resetProfileProgress(prof));
+  };
+
   const handleBack = () => {
     navigateBack(false);
   };
 
   const getNavTitle = () => {
     if (currentView === 'makhraj') return 'Galeri Makhraj';
+    if (currentView === 'writing') return 'Latihan Menulis Hijaiyah';
     if (currentView === 'difficult') return 'Kotak Bacaan Sulit';
+    if (currentView === 'speed' && selectedStage) return `${selectedStage.title} (Speed Drill)`;
     if ((currentView === 'study' || currentView === 'quiz') && selectedStage) {
       return quizMode === 'listen' && currentView === 'quiz'
         ? `${selectedStage.title} (Tebak Suara)`
@@ -446,6 +556,7 @@ export function App() {
         lives={lives}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
+        onOpenSettings={() => setShowParentSettingsModal(true)}
       />
 
       {/* Main Content Area */}
@@ -454,23 +565,37 @@ export function App() {
           <VolumeSelect
             volumes={IQRO_DATA}
             activeProfile={activeProfile}
+            isOnline={isOnline}
             onSelectVolume={handleSelectVolume}
             onOpenProfiles={() => setShowProfilesModal(true)}
             onOpenMakhraj={handleOpenMakhraj}
+            onOpenWriting={handleOpenWriting}
             onStartDifficultPractice={() => handleStartDifficultPractice(false)}
             onOpenCertificate={(vol) => setCertificateVolume(vol)}
+            onOpenParentSettings={() => setShowParentSettingsModal(true)}
+            onOpenAboutVersion={() => setShowAboutVersionModal(true)}
           />
         )}
 
         {currentView === 'makhraj' && <MakhrajGallery />}
 
+        {currentView === 'writing' && (
+          <WritingPractice
+            writtenLetters={activeProfile.writtenLetters}
+            onLetterMastered={handleLetterWrittenMastered}
+          />
+        )}
+
         {currentView === 'stages' && selectedVolume && (
           <StageMap
             volume={selectedVolume}
             stageStars={activeProfile.stageStars}
+            bestSpeedScore={activeProfile.bestSpeedScore}
             onStartQuiz={(stage) => handleStartQuiz(stage, 'read', false)}
             onStartListenQuiz={(stage) => handleStartQuiz(stage, 'listen', false)}
+            onStartSpeedDrill={handleStartSpeedDrill}
             onStartStudy={(stage) => handleStartStudy(stage, false)}
+            onOpenWriting={handleOpenWriting}
             onOpenCertificate={(vol) => setCertificateVolume(vol)}
           />
         )}
@@ -480,6 +605,16 @@ export function App() {
             key={selectedStage.id}
             stage={selectedStage}
             onStartQuiz={() => handleStartQuiz(selectedStage, 'read', true)}
+          />
+        )}
+
+        {currentView === 'speed' && selectedStage && (
+          <SpeedDrill
+            key={`speed-${selectedStage.id}`}
+            stage={selectedStage}
+            bestScore={activeProfile.bestSpeedScore[selectedStage.id] || 0}
+            onComplete={handleSpeedDrillComplete}
+            onExit={handleBack}
           />
         )}
 
@@ -542,6 +677,25 @@ export function App() {
           onRenameProfile={handleRenameProfile}
           onDeleteProfile={handleDeleteProfile}
           onClose={() => setShowProfilesModal(false)}
+        />
+      )}
+
+      {/* Parent Settings & JSON Backup Modal */}
+      {showParentSettingsModal && (
+        <ParentSettingsModal
+          store={profilesStore}
+          activeProfile={activeProfile}
+          onImportBackup={handleImportBackup}
+          onResetActiveProfile={handleResetActiveProfile}
+          onClose={() => setShowParentSettingsModal(false)}
+        />
+      )}
+
+      {/* About & Version Checker Modal */}
+      {showAboutVersionModal && (
+        <AboutVersionModal
+          isOnline={isOnline}
+          onClose={() => setShowAboutVersionModal(false)}
         />
       )}
 

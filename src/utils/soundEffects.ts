@@ -1,15 +1,44 @@
 // Web Audio API & Offline Audio Player for Iqro Kids Game
 
+const AUDIO_SPEED_STORAGE_KEY = 'petualangan_iqro_audio_speed_v1';
+
+function loadSavedPlaybackRate(): number {
+  try {
+    const raw = localStorage.getItem(AUDIO_SPEED_STORAGE_KEY);
+    if (raw) {
+      const parsed = Number(raw);
+      if ([0.75, 0.85, 1, 1.15].includes(parsed)) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 1;
+}
+
 class SoundManager {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private activeOscillators: Set<OscillatorNode> = new Set();
   private soundEnabled: boolean = true;
+  private playbackRate: number = loadSavedPlaybackRate();
   private currentAudio: HTMLAudioElement | null = null;
   private currentAudioCleanup: (() => void) | null = null;
 
   constructor() {
     // AudioContext will be initialized on first user interaction
+  }
+
+  public getPlaybackRate(): number {
+    return this.playbackRate;
+  }
+
+  public setPlaybackRate(rate: number) {
+    this.playbackRate = rate;
+    try {
+      localStorage.setItem(AUDIO_SPEED_STORAGE_KEY, String(rate));
+    } catch {
+      // ignore
+    }
   }
 
   private initContext() {
@@ -254,6 +283,7 @@ class SoundManager {
       let wasCancelled = false;
       try {
         const audio = new Audio(`audio/${questionId}.mp3`);
+        audio.playbackRate = this.playbackRate;
         this.currentAudio = audio;
         await new Promise<void>((resolve, reject) => {
           this.currentAudioCleanup = () => {
@@ -317,7 +347,7 @@ class SoundManager {
         const utterance = new SpeechSynthesisUtterance(cleanArabic);
         utterance.lang = 'ar-SA';
         if (arabicVoice) utterance.voice = arabicVoice;
-        utterance.rate = 0.75;
+        utterance.rate = Math.max(0.5, Math.min(1.3, 0.75 * this.playbackRate));
 
         await new Promise<void>((resolve) => {
           let settled = false;
@@ -334,7 +364,7 @@ class SoundManager {
               const latUtterance = new SpeechSynthesisUtterance(cleanLatin);
               latUtterance.lang = 'id-ID';
               if (idVoice) latUtterance.voice = idVoice;
-              latUtterance.rate = 0.85;
+              latUtterance.rate = Math.max(0.55, Math.min(1.4, 0.85 * this.playbackRate));
               speakAndAwait(latUtterance).then(finish);
             } else {
               finish();
@@ -347,7 +377,7 @@ class SoundManager {
         const utterance = new SpeechSynthesisUtterance(cleanLatin);
         utterance.lang = 'id-ID';
         if (idVoice) utterance.voice = idVoice;
-        utterance.rate = 0.85;
+        utterance.rate = Math.max(0.55, Math.min(1.4, 0.85 * this.playbackRate));
         await speakAndAwait(utterance);
       }
     } catch {

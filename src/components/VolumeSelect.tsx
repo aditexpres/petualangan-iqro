@@ -7,31 +7,55 @@ import {
   isVolumeCompleted,
   getVolumeStars,
 } from '../utils/profileStorage';
-import { Star, BookOpen, ChevronRight, Flame, Users, Image, BookmarkCheck, Award } from 'lucide-react';
+import { APP_VERSION } from '../utils/appVersion';
+import {
+  Star,
+  BookOpen,
+  ChevronRight,
+  Flame,
+  Users,
+  Image,
+  BookmarkCheck,
+  Award,
+  PenTool,
+  Lock,
+  Info,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
 
 interface VolumeSelectProps {
   volumes: IqroVolume[];
   activeProfile: ChildProfile;
+  isOnline: boolean;
   onSelectVolume: (volume: IqroVolume) => void;
   onOpenProfiles: () => void;
   onOpenMakhraj: () => void;
+  onOpenWriting: () => void;
   onStartDifficultPractice: () => void;
   onOpenCertificate: (volume: IqroVolume) => void;
+  onOpenParentSettings: () => void;
+  onOpenAboutVersion: () => void;
 }
 
 export const VolumeSelect: React.FC<VolumeSelectProps> = ({
   volumes,
   activeProfile,
+  isOnline,
   onSelectVolume,
   onOpenProfiles,
   onOpenMakhraj,
+  onOpenWriting,
   onStartDifficultPractice,
   onOpenCertificate,
+  onOpenParentSettings,
+  onOpenAboutVersion,
 }) => {
   const effectiveStreak = getEffectiveStreak(activeProfile);
   const weekDots = getLast7DaysActivity(activeProfile);
   const difficultCount = activeProfile.difficultQuestionIds.length;
+  const writtenCount = activeProfile.writtenLetters.length;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6">
@@ -106,26 +130,26 @@ export const VolumeSelect: React.FC<VolumeSelectProps> = ({
         </div>
       </div>
 
-      {/* Special Learning Modes: Galeri Makhraj & Kotak Bacaan Sulit */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-7">
+      {/* Special Learning Modes: Galeri Makhraj, Latihan Menulis & Kotak Bacaan Sulit */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-7">
         <button
           type="button"
           onClick={() => {
             soundManager.playClick();
             onOpenMakhraj();
           }}
-          className="w-full min-h-[76px] text-left bg-white hover:bg-teal-50 rounded-3xl p-4 sm:p-5 border-4 border-teal-300 shadow-md flex items-center justify-between gap-3 transition-all"
+          className="w-full min-h-[80px] text-left bg-white hover:bg-teal-50 rounded-3xl p-4 border-4 border-teal-300 shadow-md flex items-center justify-between gap-3 transition-all"
         >
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center shrink-0 border-2 border-teal-200">
-              <Image className="w-6 h-6" aria-hidden="true" />
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center shrink-0 border-2 border-teal-200">
+              <Image className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-black text-slate-900 truncate">
-                Galeri Gambar Makhraj
+              <h2 className="text-sm sm:text-base font-black text-slate-900 truncate">
+                Galeri Makhraj
               </h2>
               <p className="text-xs font-semibold text-slate-700">
-                31 gambar anatomi letak keluar huruf &amp; audio pelafalan
+                31 kartu letak keluar huruf &amp; audio
               </p>
             </div>
           </div>
@@ -136,31 +160,60 @@ export const VolumeSelect: React.FC<VolumeSelectProps> = ({
           type="button"
           onClick={() => {
             soundManager.playClick();
+            onOpenWriting();
+          }}
+          className="w-full min-h-[80px] text-left bg-white hover:bg-amber-50 rounded-3xl p-4 border-4 border-amber-300 shadow-md flex items-center justify-between gap-3 transition-all"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-900 flex items-center justify-center shrink-0 border-2 border-amber-200">
+              <PenTool className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-sm sm:text-base font-black text-slate-900 truncate">
+                  Latihan Menulis
+                </h2>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-amber-950 shrink-0">
+                  {writtenCount}/29
+                </span>
+              </div>
+              <p className="text-xs font-semibold text-slate-700">
+                Tebalkan 29 huruf Hijaiyah di kanvas
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-amber-800 shrink-0" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            soundManager.playClick();
             onStartDifficultPractice();
           }}
-          className={`w-full min-h-[76px] text-left rounded-3xl p-4 sm:p-5 border-4 shadow-md flex items-center justify-between gap-3 transition-all ${
+          className={`w-full min-h-[80px] text-left rounded-3xl p-4 border-4 shadow-md flex items-center justify-between gap-3 transition-all ${
             difficultCount > 0
               ? 'bg-white hover:bg-rose-50 border-rose-300'
               : 'bg-white hover:bg-emerald-50 border-emerald-200'
           }`}
         >
-          <div className="flex items-center gap-3.5 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             <div
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border-2 ${
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border-2 ${
                 difficultCount > 0
                   ? 'bg-rose-100 text-rose-800 border-rose-200'
                   : 'bg-emerald-100 text-emerald-800 border-emerald-200'
               }`}
             >
-              <BookmarkCheck className="w-6 h-6" aria-hidden="true" />
+              <BookmarkCheck className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-black text-slate-900 truncate">
-                  Kotak Bacaan Sulit
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-sm sm:text-base font-black text-slate-900 truncate">
+                  Bacaan Sulit
                 </h2>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-black shrink-0 ${
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
                     difficultCount > 0
                       ? 'bg-rose-600 text-white'
                       : 'bg-emerald-700 text-white'
@@ -171,8 +224,8 @@ export const VolumeSelect: React.FC<VolumeSelectProps> = ({
               </div>
               <p className="text-xs font-semibold text-slate-700">
                 {difficultCount > 0
-                  ? 'Latih ulang bacaan yang pernah salah sampai mahir'
-                  : 'Belum ada bacaan sulit! Semua jawabanmu lancar.'}
+                  ? 'Ulangi bacaan yang perlu dilatih'
+                  : 'Semua jawaban sudah lancar'}
               </p>
             </div>
           </div>
@@ -200,7 +253,6 @@ export const VolumeSelect: React.FC<VolumeSelectProps> = ({
                 className="group w-full text-left flex-1 flex flex-col justify-between"
               >
                 <div className="w-full">
-                  {/* Top Badge & Icon */}
                   <div className="flex items-center justify-between mb-3">
                     <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-100 to-indigo-100 flex items-center justify-center text-3xl border-2 border-sky-200 shadow-sm group-hover:scale-105 transition-transform" aria-hidden="true">
                       {vol.icon}
@@ -210,7 +262,6 @@ export const VolumeSelect: React.FC<VolumeSelectProps> = ({
                     </span>
                   </div>
 
-                  {/* Title & Subtitle */}
                   <h2 className="text-xl font-extrabold text-gray-900 mb-1 group-hover:text-sky-800 transition-colors">
                     {vol.title}
                   </h2>
@@ -222,7 +273,6 @@ export const VolumeSelect: React.FC<VolumeSelectProps> = ({
                   </p>
                 </div>
 
-                {/* Bottom Footer: Stages and Stars */}
                 <div className="w-full pt-3 border-t-2 border-gray-100 flex items-center justify-between">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
                     <BookOpen className="w-4 h-4 text-sky-700" aria-hidden="true" />
@@ -257,6 +307,49 @@ export const VolumeSelect: React.FC<VolumeSelectProps> = ({
           );
         })}
       </div>
+
+      {/* Footer Status & Tools */}
+      <footer className="mt-8 bg-white/90 rounded-3xl p-4 border-2 border-sky-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-slate-700">
+          {isOnline ? (
+            <span className="inline-flex items-center gap-1.5 text-emerald-900 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-200">
+              <Wifi className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Online (Audio &amp; Kartu Makhraj Tersedia Offline)</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-amber-950 bg-amber-100 px-3 py-1 rounded-full border border-amber-300">
+              <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Mode Offline Aktif (Siap Belajar 100%)</span>
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.playClick();
+              onOpenParentSettings();
+            }}
+            className="min-h-[44px] px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs inline-flex items-center gap-1.5"
+          >
+            <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Orang Tua &amp; Cadangan</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.playClick();
+              onOpenAboutVersion();
+            }}
+            className="min-h-[44px] px-3.5 py-2 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-black text-xs inline-flex items-center gap-1.5"
+          >
+            <Info className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Tentang &amp; Cek Versi v{APP_VERSION}</span>
+          </button>
+        </div>
+      </footer>
     </div>
   );
 };

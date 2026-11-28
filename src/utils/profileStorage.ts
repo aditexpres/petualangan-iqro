@@ -13,6 +13,8 @@ export interface ChildProfile {
   lastActiveDate: string | null;
   activeDates: string[];
   difficultQuestionIds: string[];
+  writtenLetters: string[];
+  bestSpeedScore: Record<string, number>;
 }
 
 export interface ProfilesStore {
@@ -49,6 +51,8 @@ export function createDefaultProfile(name = 'Ananda', avatar = '🧒'): ChildPro
     lastActiveDate: null,
     activeDates: [],
     difficultQuestionIds: [],
+    writtenLetters: [],
+    bestSpeedScore: {},
   };
 }
 
@@ -66,6 +70,10 @@ function sanitizeProfile(raw: Partial<ChildProfile>): ChildProfile {
     difficultQuestionIds: Array.isArray(raw.difficultQuestionIds)
       ? Array.from(new Set(raw.difficultQuestionIds.filter((id): id is string => typeof id === 'string')))
       : [],
+    writtenLetters: Array.isArray(raw.writtenLetters)
+      ? Array.from(new Set(raw.writtenLetters.filter((ch): ch is string => typeof ch === 'string')))
+      : [],
+    bestSpeedScore: raw.bestSpeedScore && typeof raw.bestSpeedScore === 'object' ? raw.bestSpeedScore : {},
   };
 }
 
@@ -196,4 +204,49 @@ export function getVolumeStars(volume: IqroVolume, stageStars: Record<string, nu
   const max = volume.stages.length * 3;
   const earned = volume.stages.reduce((sum, stg) => sum + (stageStars[stg.id] || 0), 0);
   return { earned, max };
+}
+
+export function resetProfileProgress(profile: ChildProfile): ChildProfile {
+  return {
+    ...profile,
+    stageStars: {},
+    totalScore: 0,
+    streakDays: 0,
+    lastActiveDate: null,
+    activeDates: [],
+    difficultQuestionIds: [],
+    writtenLetters: [],
+    bestSpeedScore: {},
+  };
+}
+
+export function exportProfilesBackupJson(store: ProfilesStore): string {
+  return JSON.stringify(
+    {
+      app: 'Petualangan Iqro',
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      activeProfileId: store.activeProfileId,
+      profiles: store.profiles,
+    },
+    null,
+    2
+  );
+}
+
+export function parseProfilesBackupJson(jsonText: string): ProfilesStore | null {
+  try {
+    const parsed = JSON.parse(jsonText) as Partial<ProfilesStore>;
+    if (!Array.isArray(parsed.profiles) || parsed.profiles.length === 0) {
+      return null;
+    }
+    const profiles = parsed.profiles.map(sanitizeProfile);
+    const hasActive = profiles.some((p) => p.id === parsed.activeProfileId);
+    return {
+      activeProfileId: hasActive && parsed.activeProfileId ? parsed.activeProfileId : profiles[0].id,
+      profiles,
+    };
+  } catch {
+    return null;
+  }
 }

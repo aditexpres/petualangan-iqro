@@ -1,24 +1,30 @@
 ﻿import React from 'react';
 import type { IqroVolume, Stage } from '../data/types';
 import { isVolumeCompleted } from '../utils/profileStorage';
-import { Star, Play, BookOpen, Headphones, Award } from 'lucide-react';
+import { Star, Play, BookOpen, Headphones, Award, Zap, PenTool } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
 
 interface StageMapProps {
   volume: IqroVolume;
   stageStars: Record<string, number>;
+  bestSpeedScore: Record<string, number>;
   onStartQuiz: (stage: Stage) => void;
   onStartListenQuiz: (stage: Stage) => void;
+  onStartSpeedDrill: (stage: Stage) => void;
   onStartStudy: (stage: Stage) => void;
+  onOpenWriting: () => void;
   onOpenCertificate: (volume: IqroVolume) => void;
 }
 
 export const StageMap: React.FC<StageMapProps> = ({
   volume,
   stageStars,
+  bestSpeedScore,
   onStartQuiz,
   onStartListenQuiz,
+  onStartSpeedDrill,
   onStartStudy,
+  onOpenWriting,
   onOpenCertificate,
 }) => {
   const completed = isVolumeCompleted(volume, stageStars);
@@ -42,6 +48,35 @@ export const StageMap: React.FC<StageMapProps> = ({
           {volume.icon}
         </div>
       </div>
+
+      {/* Special shortcut for Iqro 1: Latihan Menulis */}
+      {volume.id === 1 && (
+        <div className="bg-white border-4 border-amber-300 rounded-3xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-900 flex items-center justify-center shrink-0">
+              <PenTool className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-sm sm:text-base font-black text-slate-900">
+                Latihan Menebalkan 29 Huruf Hijaiyah
+              </h2>
+              <p className="text-xs font-semibold text-slate-700">
+                Latih bentuk dan letak titik huruf Iqro 1 langsung di kanvas.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.playClick();
+              onOpenWriting();
+            }}
+            className="min-h-[48px] btn-kid-amber px-4 py-2.5 rounded-2xl text-amber-950 font-black text-xs sm:text-sm shrink-0"
+          >
+            Buka Kanvas Menulis
+          </button>
+        </div>
+      )}
 
       {/* Volume Certificate Banner when all 3 stages have >= 1 star */}
       {completed && (
@@ -76,6 +111,7 @@ export const StageMap: React.FC<StageMapProps> = ({
       <div className="space-y-4">
         {volume.stages.map((stage) => {
           const stars = stageStars[stage.id] || 0;
+          const speedBest = bestSpeedScore[stage.id] || 0;
 
           return (
             <div
@@ -94,39 +130,47 @@ export const StageMap: React.FC<StageMapProps> = ({
                     {stage.description}
                   </p>
 
-                  {/* Star Rating Badges */}
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3].map((sIndex) => (
-                      <Star
-                        key={sIndex}
-                        aria-hidden="true"
-                        className={`w-4 h-4 ${
-                          sIndex <= stars
-                            ? 'text-amber-400 fill-amber-400 drop-shadow-sm'
-                            : 'text-gray-300 fill-gray-200'
-                        }`}
-                      />
-                    ))}
-                    {stars > 0 && (
-                      <span className="ml-1 text-xs font-bold text-amber-900">
-                        {stars}/3 Bintang
+                  {/* Star Rating & Speed Best Badges */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3].map((sIndex) => (
+                        <Star
+                          key={sIndex}
+                          aria-hidden="true"
+                          className={`w-4 h-4 ${
+                            sIndex <= stars
+                              ? 'text-amber-400 fill-amber-400 drop-shadow-sm'
+                              : 'text-gray-300 fill-gray-200'
+                          }`}
+                        />
+                      ))}
+                      {stars > 0 && (
+                        <span className="ml-1 text-xs font-bold text-amber-900">
+                          {stars}/3 Bintang
+                        </span>
+                      )}
+                    </div>
+                    {speedBest > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-black">
+                        <Zap className="w-3 h-3 text-amber-700" aria-hidden="true" />
+                        Rekor Speed: {speedBest}
                       </span>
                     )}
                   </div>
                 </div>
               </div>
 
-              {/* Action Buttons: Belajar, Kuis Baca, Tebak Suara */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+              {/* Action Buttons: Belajar, Kuis Baca, Tebak Suara, Speed Drill */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => {
                     soundManager.playClick();
                     onStartStudy(stage);
                   }}
-                  className="min-h-[48px] px-4 py-2.5 bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-sky-300 flex items-center justify-center gap-1.5 transition-colors"
+                  className="min-h-[48px] px-3 py-2.5 bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold text-xs rounded-2xl border-2 border-sky-300 flex items-center justify-center gap-1.5 transition-colors"
                 >
-                  <BookOpen className="w-4 h-4" aria-hidden="true" />
+                  <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Belajar</span>
                 </button>
 
@@ -136,9 +180,9 @@ export const StageMap: React.FC<StageMapProps> = ({
                     soundManager.playClick();
                     onStartQuiz(stage);
                   }}
-                  className="min-h-[48px] btn-kid-green px-4 py-2.5 text-white font-black text-xs sm:text-sm rounded-2xl flex items-center justify-center gap-1.5"
+                  className="min-h-[48px] btn-kid-green px-3 py-2.5 text-white font-black text-xs rounded-2xl flex items-center justify-center gap-1.5"
                 >
-                  <Play className="w-4 h-4 fill-white" aria-hidden="true" />
+                  <Play className="w-4 h-4 fill-white shrink-0" aria-hidden="true" />
                   <span>Kuis Baca</span>
                 </button>
 
@@ -148,10 +192,22 @@ export const StageMap: React.FC<StageMapProps> = ({
                     soundManager.playClick();
                     onStartListenQuiz(stage);
                   }}
-                  className="min-h-[48px] btn-kid-blue px-4 py-2.5 text-white font-black text-xs sm:text-sm rounded-2xl flex items-center justify-center gap-1.5"
+                  className="min-h-[48px] btn-kid-blue px-3 py-2.5 text-white font-black text-xs rounded-2xl flex items-center justify-center gap-1.5"
                 >
-                  <Headphones className="w-4 h-4" aria-hidden="true" />
+                  <Headphones className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Tebak Suara</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundManager.playClick();
+                    onStartSpeedDrill(stage);
+                  }}
+                  className="min-h-[48px] btn-kid-amber px-3 py-2.5 text-amber-950 font-black text-xs rounded-2xl flex items-center justify-center gap-1.5"
+                >
+                  <Zap className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Speed Drill</span>
                 </button>
               </div>
             </div>

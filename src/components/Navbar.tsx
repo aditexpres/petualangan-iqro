@@ -1,8 +1,8 @@
 import React from 'react';
-import { Volume2, VolumeX, Star, Heart, ArrowLeft, Trophy } from 'lucide-react';
+import { Volume2, VolumeX, Star, Heart, ArrowLeft, Trophy, Settings } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
 
-export type AppView = 'volumes' | 'stages' | 'study' | 'quiz' | 'makhraj' | 'difficult';
+export type AppView = 'volumes' | 'stages' | 'study' | 'quiz' | 'makhraj' | 'difficult' | 'writing' | 'speed';
 
 interface NavbarProps {
   currentView: AppView;
@@ -13,6 +13,7 @@ interface NavbarProps {
   lives?: number;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  onOpenSettings: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -23,14 +24,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   totalScore,
   lives,
   soundEnabled,
-  onToggleSound
+  onToggleSound,
+  onOpenSettings,
 }) => {
   return (
     <header
       className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b-4 border-sky-300 px-3.5 pb-3 sm:px-6 shadow-md transition-all"
       style={{ paddingTop: 'max(22px, env(safe-area-inset-top, 22px))' }}
     >
-      <div className="max-w-4xl mx-auto flex items-center justify-between gap-2.5">
+      <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
         {/* Left: Back button or Logo */}
         <div className="flex items-center gap-2 min-w-0">
           {currentView !== 'volumes' ? (
@@ -49,7 +51,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           ) : (
             <div className="flex items-center gap-2 py-1">
               <span className="text-2xl sm:text-3xl" aria-hidden="true">🕌</span>
-              <span className="font-black text-sky-900 text-base sm:text-xl tracking-tight">
+              <span className="font-black text-sky-900 text-base sm:text-xl tracking-tight truncate">
                 Petualangan Iqro
               </span>
             </div>
@@ -65,7 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Center: Lives (if in quiz or difficult review mode) */}
         {(currentView === 'quiz' || currentView === 'difficult') && typeof lives === 'number' && (
           <div
-            className="flex items-center gap-1.5 bg-rose-100 px-3.5 py-2 min-h-[42px] rounded-full border-2 border-rose-300 shadow-inner shrink-0"
+            className="flex items-center gap-1.5 bg-rose-100 px-3 py-2 min-h-[42px] rounded-full border-2 border-rose-300 shadow-inner shrink-0"
             aria-label={`Sisa nyawa ${lives} dari 3`}
           >
             {[1, 2, 3].map((heartIndex) => (
@@ -82,21 +84,32 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         )}
 
-        {/* Right: Stars, Score, Sound toggle */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {/* Total Stars */}
-          <div className="flex items-center gap-1.5 bg-amber-50 border-2 border-amber-300 px-3 py-1.5 min-h-[42px] rounded-full text-amber-900 font-black text-xs sm:text-sm shadow-sm">
+        {/* Right: Stars, Score, Settings, Sound toggle */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1 bg-amber-50 border-2 border-amber-300 px-2.5 sm:px-3 py-1.5 min-h-[42px] rounded-full text-amber-900 font-black text-xs sm:text-sm shadow-sm">
             <Star className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 fill-amber-400" aria-hidden="true" />
             <span>{totalStars}</span>
           </div>
 
-          {/* Total Score */}
           <div className="hidden sm:flex items-center gap-1.5 bg-purple-50 border-2 border-purple-300 px-3 py-1.5 min-h-[42px] rounded-full text-purple-900 font-black text-xs sm:text-sm shadow-sm">
             <Trophy className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" aria-hidden="true" />
             <span>{totalScore}</span>
           </div>
 
-          {/* Sound Toggle */}
+          {currentView === 'volumes' && (
+            <button
+              type="button"
+              onClick={() => {
+                soundManager.playClick();
+                onOpenSettings();
+              }}
+              className="p-2.5 min-h-[46px] min-w-[46px] rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-800 flex items-center justify-center transition-colors shadow-sm"
+              aria-label="Pengaturan Orang Tua"
+            >
+              <Settings className="w-5 h-5" aria-hidden="true" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {

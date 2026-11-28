@@ -192,7 +192,7 @@ jobs:
           elif [[ -n "${{ github.event.inputs.release_tag }}" ]]; then
             echo "name=${{ github.event.inputs.release_tag }}" >> "$GITHUB_OUTPUT"
           else
-            echo "name=v1.1.0-build-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+            echo "name=v1.2.0-build-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Create GitHub Release
