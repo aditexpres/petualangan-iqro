@@ -1,6 +1,6 @@
 [package]
 name = "petualangan-iqro"
-version = "1.3.0"
+version = "1.4.0"
 description = "Game edukasi belajar membaca Iqro 1 hingga 6 dan makhraj huruf hijaiyah untuk anak."
 authors = ["Aditya"]
 edition = "2021"

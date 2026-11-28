@@ -1,45 +1,24 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Volume2, RotateCcw, CheckCircle, ChevronLeft, ChevronRight, PenTool } from 'lucide-react';
+import {
+  Volume2,
+  RotateCcw,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  PenTool,
+  Navigation,
+} from 'lucide-react';
+import {
+  HIJAIYAH_WRITING_LETTERS,
+  CONNECTED_WRITING_WORDS,
+} from '../data/writingData';
+import type {
+  TracingLetter,
+  ConnectedWordItem,
+  ConnectedCategory,
+  StrokeGuide,
+} from '../data/writingData';
 import { soundManager } from '../utils/soundEffects';
-
-interface TracingLetter {
-  char: string;
-  name: string;
-  audioId: string;
-  tip: string;
-}
-
-const HIJAIYAH_WRITING_LETTERS: TracingLetter[] = [
-  { char: 'ا', name: 'Alif', audioId: 'q-1-1-1', tip: 'Tarik garis tegak lurus dari atas ke bawah.' },
-  { char: 'ب', name: 'Ba', audioId: 'q-1-1-2', tip: 'Buat mangkuk mendatar dari kanan ke kiri, beri 1 titik di bawah.' },
-  { char: 'ت', name: 'Ta', audioId: 'q-1-1-3', tip: 'Bentuknya seperti Ba, dengan 2 titik sejajar di atas.' },
-  { char: 'ث', name: 'Tsa', audioId: 'q-1-1-4', tip: 'Bentuknya seperti Ba, dengan 3 titik segitiga di atas.' },
-  { char: 'ج', name: 'Jim', audioId: 'q-1-1-5', tip: 'Tarik kepala dari kiri ke kanan lalu lengkung besar ke bawah, 1 titik di perut.' },
-  { char: 'ح', name: 'Ha (ح)', audioId: 'q-1-1-6', tip: 'Sama seperti Jim, bersih tanpa titik.' },
-  { char: 'خ', name: 'Kho', audioId: 'q-1-1-7', tip: 'Sama seperti Jim, dengan 1 titik di atas kepala.' },
-  { char: 'د', name: 'Dal', audioId: 'q-1-2-1', tip: 'Lengkung kecil dari atas ke kiri duduk di atas garis.' },
-  { char: 'ذ', name: 'Dzal', audioId: 'q-1-2-2', tip: 'Sama seperti Dal, beri 1 titik di atas.' },
-  { char: 'ر', name: 'Ro', audioId: 'q-1-2-3', tip: 'Lengkung ramping meluncur ke bawah garis ke kiri.' },
-  { char: 'ز', name: 'Zai', audioId: 'q-1-2-4', tip: 'Sama seperti Ro, tambahkan 1 titik di atas.' },
-  { char: 'س', name: 'Sin', audioId: 'q-1-2-5', tip: 'Tiga gigi kecil di kanan lalu lengkung mangkuk lebar ke bawah.' },
-  { char: 'ش', name: 'Syin', audioId: 'q-1-2-6', tip: 'Sama seperti Sin, beri 3 titik di atas gigi.' },
-  { char: 'ص', name: 'Shod', audioId: 'q-1-2-7', tip: 'Buat lengkung oval tertutup ke kanan lalu mangkuk ke bawah.' },
-  { char: 'ض', name: 'Dhod', audioId: 'q-1-2-8', tip: 'Sama seperti Shod, tambahkan 1 titik di atas.' },
-  { char: 'ط', name: 'Tho', audioId: 'q-1-2-9', tip: 'Oval tertutup ditambah garis tegak lurus menempel di atas.' },
-  { char: 'ظ', name: 'Zho', audioId: 'q-1-2-10', tip: 'Sama seperti Tho, beri 1 titik di samping tiang.' },
-  { char: 'ع', name: "'Ain", audioId: 'q-1-2-11', tip: 'Kepala lengkung kecil menghadap kanan lalu perut besar ke bawah.' },
-  { char: 'غ', name: 'Ghoin', audioId: 'q-1-2-12', tip: "Sama seperti 'Ain, dengan 1 titik di atas." },
-  { char: 'ف', name: 'Fa', audioId: 'q-1-3-1', tip: 'Kepala bulat kecil, leher pendek, tubuh mendatar, 1 titik di atas.' },
-  { char: 'ق', name: 'Qof', audioId: 'q-1-3-2', tip: 'Kepala bulat dengan mangkuk dalam ke bawah dan 2 titik di atas.' },
-  { char: 'ك', name: 'Kaf', audioId: 'q-1-3-3', tip: 'Garis tegak turun berbelok datar ke kiri, beri hamzah kecil di dalam.' },
-  { char: 'ل', name: 'Lam', audioId: 'q-1-3-4', tip: 'Garis tegak dari atas turun melengkung mangkuk di bawah garis.' },
-  { char: 'م', name: 'Mim', audioId: 'q-1-3-5', tip: 'Lingkaran kecil di atas garis lalu ekor lurus turun ke bawah.' },
-  { char: 'ن', name: 'Nun', audioId: 'q-1-3-6', tip: 'Mangkuk bulat dalam dengan 1 titik tepat di tengah atas.' },
-  { char: 'و', name: 'Wau', audioId: 'q-1-3-7', tip: 'Kepala bulat kecil di atas garis lalu ekor meluncur ke kiri bawah.' },
-  { char: 'ه', name: 'Ha (ه)', audioId: 'q-1-3-9', tip: 'Lingkaran memutar menyilang rapi menyerupai simpul.' },
-  { char: 'ء', name: 'Hamzah', audioId: 'q-1-1-1', tip: "Lengkung kecil seperti kepala 'Ain menghadap kanan lalu ekor miring." },
-  { char: 'ي', name: 'Ya', audioId: 'q-1-3-8', tip: 'Leher huruf S terbalik lalu mangkuk ke kiri, beri 2 titik di bawah.' },
-];
 
 const PEN_COLORS = [
   { name: 'Biru', hex: '#0284c7' },
@@ -49,6 +28,14 @@ const PEN_COLORS = [
   { name: 'Hitam', hex: '#0f172a' },
 ] as const;
 
+const CONNECTED_FILTERS: { id: 'all' | ConnectedCategory; label: string }[] = [
+  { id: 'all', label: 'Semua (20)' },
+  { id: 'penuh', label: 'Sambung Penuh' },
+  { id: 'putus-awal', label: 'Putus di Awal' },
+  { id: 'putus-tengah', label: 'Putus di Tengah' },
+  { id: 'campuran', label: 'Kombinasi Putus' },
+];
+
 interface WritingPracticeProps {
   writtenLetters: string[];
   onLetterMastered: (char: string) => void;
@@ -56,13 +43,101 @@ interface WritingPracticeProps {
 
 const CANVAS_SIZE = 360;
 
+function drawArrowhead(
+  ctx: CanvasRenderingContext2D,
+  from: [number, number],
+  to: [number, number],
+  size: number,
+  color: string
+) {
+  const angle = Math.atan2(to[1] - from[1], to[0] - from[0]);
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(to[0], to[1]);
+  ctx.lineTo(
+    to[0] - size * Math.cos(angle - Math.PI / 6),
+    to[1] - size * Math.sin(angle - Math.PI / 6)
+  );
+  ctx.lineTo(
+    to[0] - size * Math.cos(angle + Math.PI / 6),
+    to[1] - size * Math.sin(angle + Math.PI / 6)
+  );
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawStrokeGuides(ctx: CanvasRenderingContext2D, strokes: StrokeGuide[]) {
+  const strokePalette = ['#ea580c', '#0284c7', '#7c3aed'];
+
+  strokes.forEach((stroke, sIdx) => {
+    const pts = stroke.points;
+    if (pts.length < 2) return;
+    const color = strokePalette[sIdx % strokePalette.length];
+
+    // Dashed path along stroke direction
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i][0], pts[i][1]);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Arrowhead at the end of stroke
+    drawArrowhead(ctx, pts[pts.length - 2], pts[pts.length - 1], 13, color);
+
+    // Mid-stroke direction indicator for longer curves
+    if (pts.length >= 4) {
+      const midIdx = Math.floor(pts.length / 2);
+      drawArrowhead(ctx, pts[midIdx - 1], pts[midIdx], 10, color);
+    }
+
+    // Numbered start circle
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(pts[0][0], pts[0][1], 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 12px "Nunito", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(sIdx + 1), pts[0][0], pts[0][1] + 0.5);
+    ctx.restore();
+  });
+}
+
+function getGuideFontSize(text: string, isConnected: boolean): number {
+  if (!isConnected) return 215;
+  const plainLen = text.replace(/[\u064B-\u0652\u0670]/g, '').length;
+  if (plainLen <= 2) return 158;
+  if (plainLen === 3) return 132;
+  return 112;
+}
+
 export const WritingPractice: React.FC<WritingPracticeProps> = ({
   writtenLetters,
   onLetterMastered,
 }) => {
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [practiceTab, setPracticeTab] = useState<'single' | 'connected'>('single');
+  const [singleIndex, setSingleIndex] = useState(0);
+  const [connectedFilter, setConnectedFilter] = useState<'all' | ConnectedCategory>('all');
+  const [connectedIndex, setConnectedIndex] = useState(0);
+  const [showArrowGuides, setShowArrowGuides] = useState(true);
+
   const [penColor, setPenColor] = useState<string>(PEN_COLORS[0].hex);
-  const [brushWidth, setBrushWidth] = useState<number>(18);
+  const [brushWidth, setBrushWidth] = useState<number>(16);
   const [hasDrawn, setHasDrawn] = useState(false);
   const [traceResult, setTraceResult] = useState<{ score: number; passed: boolean } | null>(null);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -73,7 +148,21 @@ export const WritingPractice: React.FC<WritingPracticeProps> = ({
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
   const audioRequestIdRef = useRef(0);
 
-  const currentLetter = HIJAIYAH_WRITING_LETTERS[selectedIndex];
+  const filteredConnected =
+    connectedFilter === 'all'
+      ? CONNECTED_WRITING_WORDS
+      : CONNECTED_WRITING_WORDS.filter((w) => w.category === connectedFilter);
+
+  const currentSingle: TracingLetter = HIJAIYAH_WRITING_LETTERS[singleIndex];
+  const safeConnectedIdx = Math.min(connectedIndex, Math.max(0, filteredConnected.length - 1));
+  const currentConnected: ConnectedWordItem = filteredConnected[safeConnectedIdx] || CONNECTED_WRITING_WORDS[0];
+
+  const activeArabic = practiceTab === 'single' ? currentSingle.char : currentConnected.arabic;
+  const activeName = practiceTab === 'single' ? currentSingle.name : currentConnected.latin;
+  const activeAudioId = practiceTab === 'single' ? currentSingle.audioId : currentConnected.audioId;
+  const activeTip = practiceTab === 'single' ? currentSingle.tip : currentConnected.tip;
+  const activeKey = practiceTab === 'single' ? currentSingle.char : currentConnected.id;
+
   const masteredSet = new Set(writtenLetters);
 
   useEffect(() => {
@@ -84,54 +173,81 @@ export const WritingPractice: React.FC<WritingPracticeProps> = ({
     };
   }, []);
 
-  const drawGuideLayer = useCallback(async (char: string) => {
-    const canvas = guideCanvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+  const drawGuideLayer = useCallback(
+    async (arabic: string, isConnected: boolean, strokes: StrokeGuide[], withArrows: boolean) => {
+      const canvas = guideCanvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
 
-    if (document.fonts && document.fonts.ready) {
-      await document.fonts.ready;
-    }
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
 
-    ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
-    // Paper background
-    ctx.fillStyle = '#fffef7';
-    ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      // Paper background
+      ctx.fillStyle = '#fffef7';
+      ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
-    // Subtle baseline & center guide lines
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([6, 6]);
+      // Subtle baseline & center guide lines
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 6]);
 
-    // Baseline (satir)
-    ctx.beginPath();
-    ctx.moveTo(20, CANVAS_SIZE * 0.62);
-    ctx.lineTo(CANVAS_SIZE - 20, CANVAS_SIZE * 0.62);
-    ctx.stroke();
+      const baselineY = isConnected ? CANVAS_SIZE * 0.6 : CANVAS_SIZE * 0.62;
+      ctx.beginPath();
+      ctx.moveTo(20, baselineY);
+      ctx.lineTo(CANVAS_SIZE - 20, baselineY);
+      ctx.stroke();
 
-    // Vertical center axis
-    ctx.beginPath();
-    ctx.moveTo(CANVAS_SIZE / 2, 20);
-    ctx.lineTo(CANVAS_SIZE / 2, CANVAS_SIZE - 20);
-    ctx.stroke();
-    ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(CANVAS_SIZE / 2, 20);
+      ctx.lineTo(CANVAS_SIZE / 2, CANVAS_SIZE - 20);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-    // Faint dotted/soft guide letter
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = 'bold 215px "Noto Naskh Arabic", "Amiri", serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(char, CANVAS_SIZE / 2, CANVAS_SIZE * 0.52);
+      const fontSize = getGuideFontSize(arabic, isConnected);
+      const centerY = isConnected ? CANVAS_SIZE * 0.5 : CANVAS_SIZE * 0.52;
 
-    // Faint outline guide for clearer tracing edge
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 4]);
-    ctx.strokeText(char, CANVAS_SIZE / 2, CANVAS_SIZE * 0.52);
-    ctx.setLineDash([]);
-  }, []);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = `bold ${fontSize}px "Noto Naskh Arabic", "Amiri", serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(arabic, CANVAS_SIZE / 2, centerY);
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.strokeText(arabic, CANVAS_SIZE / 2, centerY);
+      ctx.setLineDash([]);
+
+      // Draw directional stroke arrows for single letters
+      if (!isConnected && withArrows && strokes.length > 0) {
+        drawStrokeGuides(ctx, strokes);
+      }
+
+      // Draw right-to-left reading/writing direction hint bar on connected words
+      if (isConnected) {
+        ctx.save();
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(295, 326);
+        ctx.lineTo(65, 326);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawArrowhead(ctx, [120, 326], [65, 326], 10, '#0284c7');
+        ctx.fillStyle = '#0369a1';
+        ctx.font = '800 12px "Nunito", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Arah menulis: kanan ke kiri', 180, 344);
+        ctx.restore();
+      }
+    },
+    []
+  );
 
   const clearDrawing = useCallback(() => {
     const canvas = drawCanvasRef.current;
@@ -144,15 +260,20 @@ export const WritingPractice: React.FC<WritingPracticeProps> = ({
   }, []);
 
   useEffect(() => {
-    drawGuideLayer(currentLetter.char);
+    drawGuideLayer(
+      activeArabic,
+      practiceTab === 'connected',
+      practiceTab === 'single' ? currentSingle.strokes : [],
+      showArrowGuides
+    );
     clearDrawing();
-  }, [currentLetter.char, drawGuideLayer, clearDrawing]);
+  }, [activeArabic, practiceTab, currentSingle.strokes, showArrowGuides, drawGuideLayer, clearDrawing]);
 
-  const playLetterAudio = async (letter: TracingLetter) => {
+  const playCurrentAudio = async () => {
     const reqId = ++audioRequestIdRef.current;
     setIsPlayingAudio(true);
     try {
-      await soundManager.playArabicAudio(letter.audioId, letter.char, letter.name);
+      await soundManager.playArabicAudio(activeAudioId, activeArabic, activeName);
     } finally {
       if (audioRequestIdRef.current === reqId) {
         setIsPlayingAudio(false);
@@ -215,7 +336,10 @@ export const WritingPractice: React.FC<WritingPracticeProps> = ({
     const drawCanvas = drawCanvasRef.current;
     if (!drawCanvas) return;
 
-    // Create offscreen target glyph mask to measure genuine overlap coverage
+    const isConnected = practiceTab === 'connected';
+    const fontSize = getGuideFontSize(activeArabic, isConnected);
+    const centerY = isConnected ? CANVAS_SIZE * 0.5 : CANVAS_SIZE * 0.52;
+
     const targetCanvas = document.createElement('canvas');
     targetCanvas.width = CANVAS_SIZE;
     targetCanvas.height = CANVAS_SIZE;
@@ -224,10 +348,10 @@ export const WritingPractice: React.FC<WritingPracticeProps> = ({
     if (!tCtx || !dCtx) return;
 
     tCtx.fillStyle = '#000000';
-    tCtx.font = 'bold 215px "Noto Naskh Arabic", "Amiri", serif';
+    tCtx.font = `bold ${fontSize}px "Noto Naskh Arabic", "Amiri", serif`;
     tCtx.textAlign = 'center';
     tCtx.textBaseline = 'middle';
-    tCtx.fillText(currentLetter.char, CANVAS_SIZE / 2, CANVAS_SIZE * 0.52);
+    tCtx.fillText(activeArabic, CANVAS_SIZE / 2, centerY);
 
     const targetPixels = tCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data;
     const drawnPixels = dCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data;
@@ -245,54 +369,108 @@ export const WritingPractice: React.FC<WritingPracticeProps> = ({
     }
 
     const coveragePercent = targetArea > 0 ? Math.min(100, Math.round((coveredArea / targetArea) * 100)) : 0;
-    const passed = coveragePercent >= 45;
+    const passed = coveragePercent >= 42;
 
     setTraceResult({ score: coveragePercent, passed });
     if (passed) {
       soundManager.playCorrect();
-      onLetterMastered(currentLetter.char);
+      onLetterMastered(activeKey);
     } else {
       soundManager.playWrong();
     }
   };
 
-  const goToLetter = (idx: number) => {
+  const currentListLength = practiceTab === 'single' ? HIJAIYAH_WRITING_LETTERS.length : filteredConnected.length;
+  const activeIdx = practiceTab === 'single' ? singleIndex : safeConnectedIdx;
+
+  const goPrev = () => {
     soundManager.playClick();
-    setSelectedIndex(idx);
+    if (practiceTab === 'single') {
+      setSingleIndex((prev) => Math.max(0, prev - 1));
+    } else {
+      setConnectedIndex((prev) => Math.max(0, prev - 1));
+    }
+  };
+
+  const goNext = () => {
+    soundManager.playClick();
+    if (practiceTab === 'single') {
+      setSingleIndex((prev) => Math.min(HIJAIYAH_WRITING_LETTERS.length - 1, prev + 1));
+    } else {
+      setConnectedIndex((prev) => Math.min(filteredConnected.length - 1, prev + 1));
+    }
   };
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6">
-      {/* Header */}
-      <div className="bg-white rounded-3xl p-5 border-4 border-sky-300 shadow-lg mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-1.5 bg-sky-100 text-sky-900 px-3 py-1 rounded-full text-xs font-black mb-1.5">
-            <PenTool className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Latihan Menulis Iqro 1</span>
+      {/* Header & Mode Switch Tabs */}
+      <div className="bg-white rounded-3xl p-5 border-4 border-sky-300 shadow-lg mb-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-1.5 bg-sky-100 text-sky-900 px-3 py-1 rounded-full text-xs font-black mb-1.5">
+              <PenTool className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Latihan Menulis Huruf Hijaiyah</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+              {practiceTab === 'single'
+                ? 'Menulis 29 Huruf Tunggal (Dengan Panah Arah)'
+                : 'Menulis Huruf Sambung & Variasi Huruf Putus'}
+            </h1>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-            Tebalkan 29 Huruf Hijaiyah
-          </h1>
-          <p className="text-xs sm:text-sm font-semibold text-slate-700">
-            Ikuti garis samar dengan jari atau mouse. Huruf selesai: {masteredSet.size} / {HIJAIYAH_WRITING_LETTERS.length}
-          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.playClick();
+              playCurrentAudio();
+            }}
+            className={`min-h-[48px] px-4 py-2.5 rounded-2xl border-2 font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 shrink-0 ${
+              isPlayingAudio
+                ? 'bg-amber-300 border-amber-500 text-amber-950'
+                : 'btn-kid-blue text-white border-sky-700'
+            }`}
+          >
+            <Volume2 className="w-5 h-5" aria-hidden="true" />
+            <span>{isPlayingAudio ? 'Memutar...' : `Dengar: ${activeName}`}</span>
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            soundManager.playClick();
-            playLetterAudio(currentLetter);
-          }}
-          className={`min-h-[48px] px-4 py-2.5 rounded-2xl border-2 font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 shrink-0 ${
-            isPlayingAudio
-              ? 'bg-amber-300 border-amber-500 text-amber-950'
-              : 'btn-kid-blue text-white border-sky-700'
-          }`}
-        >
-          <Volume2 className="w-5 h-5" aria-hidden="true" />
-          <span>{isPlayingAudio ? 'Memutar...' : `Bunyi ${currentLetter.name}`}</span>
-        </button>
+        {/* Mode Tabs: Huruf Tunggal vs Huruf Sambung */}
+        <div className="grid grid-cols-2 gap-2.5" role="tablist" aria-label="Pilih mode latihan menulis">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={practiceTab === 'single'}
+            onClick={() => {
+              soundManager.playClick();
+              setPracticeTab('single');
+            }}
+            className={`min-h-[48px] px-4 py-2.5 rounded-2xl border-2 font-black text-xs sm:text-sm transition-colors ${
+              practiceTab === 'single'
+                ? 'bg-sky-700 text-white border-sky-800'
+                : 'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200'
+            }`}
+          >
+            Huruf Tunggal (29)
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={practiceTab === 'connected'}
+            onClick={() => {
+              soundManager.playClick();
+              setPracticeTab('connected');
+            }}
+            className={`min-h-[48px] px-4 py-2.5 rounded-2xl border-2 font-black text-xs sm:text-sm transition-colors ${
+              practiceTab === 'connected'
+                ? 'bg-emerald-700 text-white border-emerald-800'
+                : 'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200'
+            }`}
+          >
+            Huruf Sambung &amp; Putus (20)
+          </button>
+        </div>
       </div>
 
       {/* Main Canvas & Tools */}
@@ -312,7 +490,7 @@ export const WritingPractice: React.FC<WritingPracticeProps> = ({
                 ref={drawCanvasRef}
                 width={CANVAS_SIZE}
                 height={CANVAS_SIZE}
-                aria-label={`Kanvas menebalkan huruf ${currentLetter.name} (${currentLetter.char})`}
+                aria-label={`Kanvas menebalkan ${activeName} (${activeArabic})`}
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
@@ -325,22 +503,22 @@ export const WritingPractice: React.FC<WritingPracticeProps> = ({
             <div className="flex items-center justify-between w-full mt-3 gap-2">
               <button
                 type="button"
-                disabled={selectedIndex === 0}
-                onClick={() => goToLetter(selectedIndex - 1)}
+                disabled={activeIdx === 0}
+                onClick={goPrev}
                 className="min-h-[46px] px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 font-black text-xs inline-flex items-center gap-1"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 <span>Sebelumnya</span>
               </button>
 
-              <span className="text-sm font-black text-slate-900">
-                {currentLetter.name} ({selectedIndex + 1}/{HIJAIYAH_WRITING_LETTERS.length})
+              <span className="text-sm font-black text-slate-900 truncate max-w-[140px]">
+                {activeName} ({activeIdx + 1}/{currentListLength})
               </span>
 
               <button
                 type="button"
-                disabled={selectedIndex >= HIJAIYAH_WRITING_LETTERS.length - 1}
-                onClick={() => goToLetter(selectedIndex + 1)}
+                disabled={activeIdx >= currentListLength - 1}
+                onClick={goNext}
                 className="min-h-[46px] px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 font-black text-xs inline-flex items-center gap-1"
               >
                 <span>Berikutnya</span>
@@ -351,64 +529,119 @@ export const WritingPractice: React.FC<WritingPracticeProps> = ({
 
           {/* Right Controls & Guidance */}
           <div className="flex-1 w-full space-y-4">
-            <div className="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5">
-              <div className="text-xs font-black text-sky-900 mb-1">Panduan Menulis Huruf {currentLetter.name}</div>
+            <div className="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5 space-y-2">
+              <div className="text-xs font-black text-sky-900">
+                Panduan Menulis: {activeName}
+              </div>
               <p className="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
-                {currentLetter.tip}
+                {activeTip}
               </p>
+
+              {/* Component Breakdown on Connected Words (showing where letters break) */}
+              {practiceTab === 'connected' && (
+                <div className="pt-2 border-t border-sky-200">
+                  <div className="text-[11px] font-black text-slate-700 mb-1.5">
+                    Pola Sambung &amp; Putus (dibaca dari kanan ke kiri):
+                  </div>
+                  <div className="flex flex-row-reverse flex-wrap justify-end gap-1.5">
+                    {currentConnected.parts.map((part, idx) => (
+                      <span
+                        key={`${part.letter}-${idx}`}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs font-black ${
+                          part.breaksAfter
+                            ? 'bg-amber-100 border-amber-400 text-amber-950'
+                            : 'bg-emerald-100 border-emerald-300 text-emerald-950'
+                        }`}
+                      >
+                        <span dir="rtl" lang="ar" className="font-arabic text-lg leading-none">
+                          {part.letter}
+                        </span>
+                        <span className="text-[10px]">
+                          {part.breaksAfter ? '(Putus kiri)' : '(Sambung)'}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Pen Color Picker */}
-            <div>
-              <span className="block text-xs font-black text-slate-800 mb-1.5">Warna Pena</span>
-              <div className="flex flex-wrap gap-2">
-                {PEN_COLORS.map((c) => {
-                  const active = penColor === c.hex;
-                  return (
+            {/* Arrow Guide Toggle for single letters */}
+            {practiceTab === 'single' && (
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  aria-pressed={showArrowGuides}
+                  onClick={() => {
+                    soundManager.playClick();
+                    setShowArrowGuides((prev) => !prev);
+                  }}
+                  className={`min-h-[44px] w-full px-3.5 py-2 rounded-2xl border-2 text-xs font-black inline-flex items-center justify-center gap-2 ${
+                    showArrowGuides
+                      ? 'bg-orange-100 border-orange-400 text-orange-950'
+                      : 'bg-slate-100 border-slate-300 text-slate-800'
+                  }`}
+                >
+                  <Navigation className="w-4 h-4" aria-hidden="true" />
+                  <span>
+                    {showArrowGuides ? 'Panah Arah Menulis: Aktif (1, 2...)' : 'Panah Arah Menulis: Disembunyikan'}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {/* Pen Color & Brush */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="block text-xs font-black text-slate-800 mb-1">Warna Pena</span>
+                <div className="flex gap-1.5">
+                  {PEN_COLORS.map((c) => {
+                    const active = penColor === c.hex;
+                    return (
+                      <button
+                        key={c.hex}
+                        type="button"
+                        onClick={() => {
+                          soundManager.playClick();
+                          setPenColor(c.hex);
+                        }}
+                        aria-label={`Warna ${c.name}`}
+                        aria-pressed={active}
+                        className={`min-h-[44px] min-w-[44px] rounded-2xl border-4 transition-transform ${
+                          active ? 'border-slate-900 scale-105' : 'border-slate-200'
+                        }`}
+                        style={{ backgroundColor: c.hex }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-xs font-black text-slate-800 mb-1">Kuas</span>
+                <div className="flex gap-1.5">
+                  {[
+                    { label: 'Sedang', width: 12 },
+                    { label: 'Tebal', width: 18 },
+                  ].map((opt) => (
                     <button
-                      key={c.hex}
+                      key={opt.width}
                       type="button"
+                      aria-pressed={brushWidth === opt.width}
                       onClick={() => {
                         soundManager.playClick();
-                        setPenColor(c.hex);
+                        setBrushWidth(opt.width);
                       }}
-                      aria-label={`Warna ${c.name}`}
-                      aria-pressed={active}
-                      className={`min-h-[44px] min-w-[44px] rounded-2xl border-4 transition-transform ${
-                        active ? 'border-slate-900 scale-105' : 'border-slate-200'
+                      className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-black border-2 ${
+                        brushWidth === opt.width
+                          ? 'bg-sky-700 text-white border-sky-800'
+                          : 'bg-slate-100 text-slate-800 border-slate-200'
                       }`}
-                      style={{ backgroundColor: c.hex }}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Brush Width */}
-            <div>
-              <span className="block text-xs font-black text-slate-800 mb-1.5">Ukuran Kuas</span>
-              <div className="flex gap-2">
-                {[
-                  { label: 'Sedang', width: 14 },
-                  { label: 'Tebal', width: 22 },
-                ].map((opt) => (
-                  <button
-                    key={opt.width}
-                    type="button"
-                    aria-pressed={brushWidth === opt.width}
-                    onClick={() => {
-                      soundManager.playClick();
-                      setBrushWidth(opt.width);
-                    }}
-                    className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-black border-2 ${
-                      brushWidth === opt.width
-                        ? 'bg-sky-700 text-white border-sky-800'
-                        : 'bg-slate-100 text-slate-800 border-slate-200'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -447,57 +680,136 @@ export const WritingPractice: React.FC<WritingPracticeProps> = ({
                 }`}
               >
                 {traceResult.passed
-                  ? `Masya Allah, rapi! Cakupan garis panduan ${traceResult.score}%. Huruf ${currentLetter.name} selesai!`
-                  : `Cakupan garis masih ${traceResult.score}%. Coba tebalkan mengikuti seluruh badan huruf dan titiknya ya!`}
+                  ? `Masya Allah, rapi! Cakupan garis panduan ${traceResult.score}%. Latihan ${activeName} selesai!`
+                  : `Cakupan garis masih ${traceResult.score}%. Coba tebalkan mengikuti bentuk dan titiknya ya!`}
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Letter Selector Grid */}
-      <div className="bg-white rounded-3xl p-4 sm:p-5 border-4 border-sky-200 shadow-md">
-        <h2 className="text-sm font-black text-slate-900 mb-3">
-          Pilih Huruf untuk Dilatih
-        </h2>
-        <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
-          {HIJAIYAH_WRITING_LETTERS.map((item, idx) => {
-            const isSelected = idx === selectedIndex;
-            const isDone = masteredSet.has(item.char);
-            return (
+      {/* Bottom Selector Section */}
+      {practiceTab === 'single' ? (
+        <div className="bg-white rounded-3xl p-4 sm:p-5 border-4 border-sky-200 shadow-md">
+          <h2 className="text-sm font-black text-slate-900 mb-3">
+            Pilih Huruf Tunggal (Selesai: {HIJAIYAH_WRITING_LETTERS.filter((l) => masteredSet.has(l.char)).length}/29)
+          </h2>
+          <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
+            {HIJAIYAH_WRITING_LETTERS.map((item, idx) => {
+              const isSelected = idx === singleIndex;
+              const isDone = masteredSet.has(item.char);
+              return (
+                <button
+                  key={item.char}
+                  type="button"
+                  onClick={() => {
+                    soundManager.playClick();
+                    setSingleIndex(idx);
+                  }}
+                  aria-label={`Latih huruf ${item.name}`}
+                  aria-pressed={isSelected}
+                  className={`relative min-h-[54px] rounded-2xl border-2 flex flex-col items-center justify-center transition-all ${
+                    isSelected
+                      ? 'bg-amber-200 border-amber-500 text-amber-950 font-black scale-105'
+                      : isDone
+                        ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
+                        : 'bg-slate-50 border-slate-200 text-slate-900 hover:border-sky-300'
+                  }`}
+                >
+                  <span dir="rtl" lang="ar" className="font-arabic text-2xl font-bold leading-none">
+                    {item.char}
+                  </span>
+                  <span className="text-[10px] font-extrabold mt-0.5 truncate max-w-full px-1">
+                    {item.name}
+                  </span>
+                  {isDone && (
+                    <span
+                      aria-label="Selesai"
+                      className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center font-black"
+                    >
+                      ✓
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="bg-white rounded-3xl p-4 sm:p-5 border-4 border-emerald-200 shadow-md space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 className="text-sm font-black text-slate-900">
+              Pilih Kata Sambung &amp; Huruf Putus (ا د ذ ر ز و)
+            </h2>
+            <span className="text-xs font-extrabold text-emerald-900">
+              Selesai: {CONNECTED_WRITING_WORDS.filter((w) => masteredSet.has(w.id)).length}/{CONNECTED_WRITING_WORDS.length}
+            </span>
+          </div>
+
+          {/* Filter Pills */}
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter pola sambung huruf">
+            {CONNECTED_FILTERS.map((f) => (
               <button
-                key={item.char}
+                key={f.id}
                 type="button"
-                onClick={() => goToLetter(idx)}
-                aria-label={`Latih huruf ${item.name}`}
-                aria-pressed={isSelected}
-                className={`relative min-h-[54px] rounded-2xl border-2 flex flex-col items-center justify-center transition-all ${
-                  isSelected
-                    ? 'bg-amber-200 border-amber-500 text-amber-950 font-black scale-105'
-                    : isDone
-                      ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
-                      : 'bg-slate-50 border-slate-200 text-slate-900 hover:border-sky-300'
+                aria-pressed={connectedFilter === f.id}
+                onClick={() => {
+                  soundManager.playClick();
+                  setConnectedFilter(f.id);
+                  setConnectedIndex(0);
+                }}
+                className={`min-h-[44px] px-3 py-1.5 rounded-2xl border-2 text-xs font-black ${
+                  connectedFilter === f.id
+                    ? 'bg-emerald-700 text-white border-emerald-800'
+                    : 'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200'
                 }`}
               >
-                <span dir="rtl" lang="ar" className="font-arabic text-2xl font-bold leading-none">
-                  {item.char}
-                </span>
-                <span className="text-[10px] font-extrabold mt-0.5 truncate max-w-full px-1">
-                  {item.name}
-                </span>
-                {isDone && (
-                  <span
-                    aria-label="Selesai"
-                    className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center font-black"
-                  >
-                    ✓
-                  </span>
-                )}
+                {f.label}
               </button>
-            );
-          })}
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {filteredConnected.map((word, idx) => {
+              const isSelected = idx === safeConnectedIdx;
+              const isDone = masteredSet.has(word.id);
+              return (
+                <button
+                  key={word.id}
+                  type="button"
+                  onClick={() => {
+                    soundManager.playClick();
+                    setConnectedIndex(idx);
+                  }}
+                  aria-pressed={isSelected}
+                  className={`relative min-h-[72px] p-2.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 transition-all ${
+                    isSelected
+                      ? 'bg-amber-200 border-amber-500 text-amber-950 font-black scale-102'
+                      : isDone
+                        ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
+                        : 'bg-slate-50 border-slate-200 text-slate-900 hover:border-emerald-300'
+                  }`}
+                >
+                  <span dir="rtl" lang="ar" className="font-arabic text-2xl sm:text-3xl font-bold leading-relaxed">
+                    {word.arabic}
+                  </span>
+                  <span className="text-[11px] font-extrabold text-slate-700 truncate max-w-full">
+                    {word.latin}
+                  </span>
+                  {isDone && (
+                    <span
+                      aria-label="Selesai"
+                      className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center font-black"
+                    >
+                      ✓
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

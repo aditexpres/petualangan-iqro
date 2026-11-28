@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.4.0';
 export const GITHUB_REPO_OWNER = 'aditexpres';
 export const GITHUB_REPO_NAME = 'petualangan-iqro';
 export const GITHUB_PAGES_URL = `https://${GITHUB_REPO_OWNER}.github.io/${GITHUB_REPO_NAME}/`;

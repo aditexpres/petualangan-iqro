@@ -210,7 +210,7 @@ jobs:
           elif [[ -n "${{ github.event.inputs.release_tag }}" ]]; then
             TAG_NAME="${{ github.event.inputs.release_tag }}"
           else
-            TAG_NAME="v1.3.0-build-${{ github.run_number }}"
+            TAG_NAME="v1.4.0-build-${{ github.run_number }}"
           fi
           echo "name=$TAG_NAME" >> "$GITHUB_OUTPUT"
           echo "version=${TAG_NAME#v}" >> "$GITHUB_OUTPUT"

@@ -59,7 +59,7 @@ export const VolumeSelect: React.FC<VolumeSelectProps> = ({
   const effectiveStreak = getEffectiveStreak(activeProfile);
   const weekDots = getLast7DaysActivity(activeProfile);
   const difficultCount = activeProfile.difficultQuestionIds.length;
-  const writtenCount = activeProfile.writtenLetters.length;
+  const writtenCount = activeProfile.writtenLetters.filter((item) => !item.startsWith('conn-')).length;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6">
@@ -205,7 +205,7 @@ export const VolumeSelect: React.FC<VolumeSelectProps> = ({
                 </span>
               </div>
               <p className="text-xs font-semibold text-slate-700">
-                Tebalkan 29 huruf Hijaiyah di kanvas
+                Huruf tunggal berpanah &amp; huruf sambung
               </p>
             </div>
           </div>
